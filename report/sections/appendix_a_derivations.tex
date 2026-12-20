@@ -11,7 +11,7 @@ linear design. A rank failure counts as a missing solution.
 \subsection{ECEF Linearized Pseudorange Jacobian, WLS and ENU Rotation}
 \label{app:linearization}
 
-\textbf{Step 1: differentiate the geometric range.}
+\textbf{Step 1. Differentiate the geometric range.}
 Let $\vect d_i=\vect p_i-\vect x$ and
 $R_i=(\vect d_i\trans\vect d_i)^{1/2}$. Moving the receiver towards a
 satellite shortens its predicted range, so the position derivative must
@@ -52,7 +52,7 @@ mask after each update, as documented in
 Section~\ref{sec:observation-model}, and it does not differentiate
 through the changing mask.
 
-\textbf{Step 2: derive the WLS update.}
+\textbf{Step 2. Derive the WLS update.}
 For fixed $\mat W_0=\diag(\sigma_i^{-2})$, minimize the local quadratic
 \begin{equation}
  J_0(\Delta\vect\theta)
@@ -72,7 +72,7 @@ definite. The code solves this system directly without inverting it.
 A common weight multiplier cancels from the update but stays in an
 unnormalized information inverse used for VDOP.
 
-\textbf{Step 3: rotate ECEF displacement into ENU.}
+\textbf{Step 3. Rotate ECEF displacement into ENU.}
 At geodetic latitude $\phi$ and longitude $\lambda$, the local unit axes are
 \begin{align}
  \vect a_E&=[-\sin\lambda,\ \cos\lambda,\ 0]\trans,\nonumber\\
@@ -90,8 +90,8 @@ Their pairwise dot products vanish and each has unit norm, so
 \end{equation}
 For a satellite direction, this rotation gives local components $E,N,U$,
 with elevation $\operatorname{atan2}(U,\sqrt{E^2+N^2})$ and azimuth
-$\operatorname{atan2}(E,N)$. Its height coefficient is $-\sin E_i$,
-where $E_i$ now denotes satellite elevation. Similar elevations make
+$\operatorname{atan2}(E,N)$. Its height coefficient is $-\sin\varepsilon_i$,
+where $\varepsilon_i$ denotes satellite elevation. Similar elevations make
 this column resemble a constellation clock column, which is why
 angular diversity matters for height.
 
@@ -112,7 +112,7 @@ available information.
 \subsection{LQLC Derivatives, Taylor Expansion and Comparison with Huber}
 \label{app:lqlc}
 
-\textbf{Step 1: differentiate the raw-residual loss.}
+\textbf{Step 1. Differentiate the raw-residual loss.}
 For $s>0$ and $u=e/(2s)$, the loss in \texttt{LQLC\_derivation.md} gives
 \begin{align}
  \varrho(e;s)&=4s^2\log\cosh u,\nonumber\\
@@ -128,7 +128,7 @@ The loss is therefore smooth and strictly convex for every finite residual.
 Its score approaches $\pm2s$ in the tails, so it is bounded but does not
 redescend. Global convexity for nonlinear SPP needs separate treatment.
 
-\textbf{Step 2: derive the IRLS weights and normalization.}
+\textbf{Step 2. Derive the IRLS weights and normalization.}
 Writing $\psi(e;s)=w(e;s)e$ gives
 \begin{equation}
  w(e;s)=\frac{\tanh(e/(2s))}{e/(2s)},\qquad
@@ -165,11 +165,13 @@ The exact Hessian of this fixed linearized standardized objective is
 \end{equation}
 These curvature weights differ from IRLS weights. The prototype's
 $10^{-5}$ curvature floor and backtracking accelerate its inner solve;
-its final VDOP uses the IRLS weights and ignores this numerical floor. Priors,
-corrections, masks and the selected scale change across outer iterations,
-so the frozen-linearization Hessian is not the full nonlinear Hessian.
+its final VDOP uses the IRLS weights and ignores this numerical floor.
+Priors, corrections and masks are recomputed across outer iterations, so
+the frozen-linearization Hessian is not the full nonlinear Hessian.
+The scale stays fixed throughout each candidate solve and changes only
+between candidate solves.
 
-\textbf{Step 3: expand around zero and in the tails.}
+\textbf{Step 3. Expand around zero and in the tails.}
 Using $\log\cosh u=u^2/2-u^4/12+u^6/45+O(u^8)$ yields
 \begin{align}
  \varrho(e;s)&=\tfrac12e^2-\frac{e^4}{48s^2}
@@ -185,10 +187,12 @@ For large absolute residual,
  \label{eq:app-lqlc-tail}
 \end{equation}
 The centre therefore agrees with LS to second order, while the tails
-have linear growth. At fixed residual, $s\to\infty$ gives the exact WLS
-limit, which is what the prototype's clean branch returns.
+have linear growth. At fixed raw residual, $s\to\infty$ gives ordinary
+LS. Applying the loss to standardized residuals $r_i=e_i/\sigma_i$
+instead gives WLS as $\tau\to\infty$, which is the limit returned by
+the prototype's clean branch.
 
-\textbf{Step 4: compare with Huber on standardized residuals.}
+\textbf{Step 4. Compare with Huber on standardized residuals.}
 For threshold $k>0$,
 \begin{align}
  \varrho_H(r;k)&=
@@ -210,7 +214,7 @@ comparison only.
 \subsection{Weighted Hat Matrix, Leverage and Post-Fit Residual Masking}
 \label{app:leverage}
 
-\textbf{Step 1: whiten the fixed-weight linear model.}
+\textbf{Step 1. Whiten the fixed-weight linear model.}
 For positive fixed $\mat W$, define $\mat A=\mat W^{1/2}\mat H$,
 $\vect v=\mat W^{1/2}\vect e$ and
 $\mat Q=(\mat H\trans\mat W\mat H)^{-1}$. The fitted whitened
@@ -225,17 +229,17 @@ itself and cancelling $\mat A\trans\mat A$ proves
 $\mat P^2=\mat P$, so its eigenvalues are zero or one. If
 $\vect g_i=\mat H_i\trans$, the diagonal leverage is
 \begin{equation}
- h_{ii}=P_{ii}=w_i\vect g_i\trans\mat Q\vect g_i,
- \qquad 0\leq h_{ii}\leq1,\qquad
- \sum_i h_{ii}=\operatorname{tr}(\mat P)=p.
+ \ell_i=P_{ii}=w_i\vect g_i\trans\mat Q\vect g_i,
+ \qquad 0\leq\ell_i\leq1,\qquad
+ \sum_i\ell_i=\operatorname{tr}(\mat P)=p.
  \label{eq:app-leverage}
 \end{equation}
-This $h_{ii}$ is the $\ell_i$ of Equation~\eqref{eq:lit-leverage}, a
-diagonal entry of $\mat P$ and unrelated to the range-design matrix
+This $\ell_i$ is the leverage in Equation~\eqref{eq:lit-leverage}, a
+diagonal entry of $\mat P$, not a diagonal entry of the range-design matrix
 $\mat H$. Nine observations
 and five unknowns leave only $m-p=4$ residual degrees of freedom.
 
-\textbf{Step 2: derive standardized post-fit residual variance.}
+\textbf{Step 2. Derive standardized post-fit residual variance.}
 For the correctly specified local WLS model with independent errors of
 covariance $\mat W_0^{-1}$, whitened noise has covariance $\mat I$.
 The post-fit whitened residual is $\vect r_{\mathrm{post}}=(\mat I-\mat P)\vect v$,
@@ -243,7 +247,7 @@ so symmetry and idempotence give
 \begin{equation}
  \operatorname{Cov}(\vect r_{\mathrm{post}})
   =(\mat I-\mat P)^2=\mat I-\mat P,\qquad
- z_i=\frac{e_{i,\mathrm{post}}}{\sigma_i\sqrt{1-h_{ii}}},\quad h_{ii}<1.
+ z_i=\frac{e_{i,\mathrm{post}}}{\sigma_i\sqrt{1-\ell_i}},\quad\ell_i<1.
  \label{eq:app-residual-variance}
 \end{equation}
 This motivates leverage normalization and shows its instability
@@ -251,11 +255,11 @@ near unit leverage. The formula is exact only for the fixed-weight
 unbiased model, and the verified
 gate uses $|e_i|/\sigma_i$ without this correction.
 
-\textbf{Step 3: propagate a single range bias.}
+\textbf{Step 3. Propagate a single range bias.}
 At fixed design and weights, a bias $b_i$ on row $i$ gives
 \begin{equation}
  \Delta\vect\theta_b=\mat Q\vect g_iw_ib_i,\qquad
- \Delta e_{i,\mathrm{post}}=(1-h_{ii})b_i.
+ \Delta e_{i,\mathrm{post}}=(1-\ell_i)b_i.
  \label{eq:app-bias-masking}
 \end{equation}
 For WLS, dividing the latter by $\sigma_i$ gives its whitened response.
@@ -265,7 +269,7 @@ small post-fit residual, which is the masking effect.
 \subsection{Weighted VDOP and the Sensitivity to Removing Information}
 \label{app:vdop}
 
-\textbf{Step 1: extract vertical information with clocks retained.}
+\textbf{Step 1. Extract vertical information with clocks retained.}
 Extend the ECEF up vector by clock zeros,
 $\vect a=[\vect a_U\trans,0,\ldots,0]\trans$. Then
 \begin{equation}
@@ -279,7 +283,7 @@ computes $D_V$ directly. The fixed reference normalization must be the
 same for WLS and robust candidates. With residual-dependent weighting,
 $V$ serves as an information diagnostic.
 
-\textbf{Step 2: differentiate with respect to one information weight.}
+\textbf{Step 2. Differentiate with respect to one information weight.}
 For $\mat N=\sum_iw_i\vect g_i\vect g_i\trans$ and $\mat N\mat Q=\mat I$,
 differentiation gives $d\mat Q=-\mat Q(d\mat N)\mat Q$. Holding the
 geometry, up direction and all other weights fixed,
@@ -294,7 +298,7 @@ Down-weighting cannot improve this frozen-geometry information measure.
 The size of the penalty follows the observation's coupling to height as
 well as its residual magnitude.
 
-\textbf{Step 3: obtain the finite attenuation relation.}
+\textbf{Step 3. Obtain the finite attenuation relation.}
 Reduce one weight by $\delta w>0$, so
 $\mat N'=\mat N-\delta w\vect g_i\vect g_i\trans$. The rank-one
 inverse identity gives
@@ -310,7 +314,7 @@ $\delta w=\beta w_i$, $0<\beta\leq1$, leverage makes the consequence explicit:
 \begin{equation}
  D_V'^2-D_V^2
  =\frac{\beta w_i(\vect a\trans\mat Q\vect g_i)^2}
-        {\sigma_*^2(1-\beta h_{ii})}\geq0.
+        {\sigma_*^2(1-\beta\ell_i)}\geq0.
  \label{eq:app-leverage-vdop}
 \end{equation}
 Complete removal of a unit-leverage row makes the inverse undefined.

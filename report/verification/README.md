@@ -1,4 +1,71 @@
-# Current validation — 2026-12-18 (six sections and two appendices)
+# Final pre-submission validation — 2026-12-20
+
+The submission artifact is [AE46_Interim_Report.pdf](../AE46_Interim_Report.pdf),
+52 pages, copied byte-for-byte from `main.pdf`. The records below this section
+are historical and describe their earlier revisions.
+
+- **PASS:** `python3 -S report/export_to_docx.py` and all **10/10** export
+  acceptance tests. The exporter additionally recognizes the requested
+  elevation symbol and shell continuation character, and ignores the
+  layout-only `samepage` declaration. Logs: `final-docx-export.txt` and
+  `final-docx-tests.txt`.
+- **PASS:** `PATH="$HOME/.local/bin:$PATH" bash report/build.sh`.
+  Final TeX/BibTeX logs contain **zero errors, zero undefined
+  citations/references and zero overfull boxes**. Evidence:
+  `final-tectonic-build.txt`, `../main.log`, `../main.blg` and
+  `final-pdf-validation.txt`.
+- **PASS:** extracted text from every PDF page has zero occurrences of
+  all five user-specified forbidden phrases, the obsolete LQLC expansion,
+  Word-export drafting instructions or Unicode em dashes. All TeX sources
+  are free of em dashes and bold-colon lead-ins. Cover title and PDF title
+  match; all three authors and Prof. Li-Ta Hsu appear correctly.
+- **PASS:** each Appendix B command remains on the same page as its
+  heading, including every continuation line. Figure 3 source now uses
+  a 10 pt bar gap; the rendered 5.878 and 4.289 labels have a 7.14 pt
+  horizontal gap on page 30. Every page was rendered and reviewed as a
+  contact sheet for layout; the cover, figure and Appendix B were also
+  inspected at larger scale. This does not substitute for a physical print
+  check or line-by-line visual proofreading of every page.
+- **PASS:** fresh archived verification, **486/486** metrics across
+  **39** configurations, maximum dimensional difference
+  `3.7252903e-09 m`; all **22/22** numerical tests pass. Logs:
+  `final-archive-verification.txt` and `final-numerical-tests.txt`.
+- **PASS:** an instrumented call to the unchanged adaptive selector over
+  all 598 epochs of S0–S3 confirms **zero VDOP candidate rejections**.
+  S2 has two nonconverged candidates at scale 0.5 and selects 1.0 on those
+  two epochs. S0 takes the WLS consistency gate on all 598 epochs.
+  The same data check confirms 1 s spacing and a 597 s observation window.
+  Counts: `final-guard-diagnostics.txt`. This diagnostic does not replace
+  the planned guard ablations and geometry stress-tests.
+- **PASS:** bibliography bytes, every citation occurrence, all defining
+  body display equations and every numerical token in the five result
+  tables are preserved. Appendix A display equations differ only by the
+  requested equivalent leverage notation. Evidence:
+  `final-source-preservation.txt` and `final-pre-submission.diff`.
+- **PASS:** GitHub API listings confirm that
+  [SHINGYANNOK/AE46](https://github.com/SHINGYANNOK/AE46) hosts the prototype,
+  verification scripts, Sai Sha data and report source. Dataset, prototype
+  and verifier Git blob hashes match this checkout. The four named archive
+  folders are absent from the repository root and are retained locally;
+  their availability upon request follows the authors' supplied statement.
+  Evidence: `final-github-check.json`. The checkout's existing `origin`
+  points to `sing456123/FYP`; no remote settings or published files were changed.
+
+Remaining build messages are four underfull paragraphs and font-path notices.
+They are not LaTeX/BibTeX errors or overfull boxes. **NOT RUN:** Microsoft
+Word visual pagination, physical printing, alternative TeX engines and an
+actual Overleaf build. The regenerated DOCX retains its separate review-copy
+insertion blocks; these do not appear in the submission PDF.
+
+All task edits are confined to `report/`. Experimental code, datasets,
+archives and unrelated uncommitted work were preserved. No commit, push or
+submission-portal upload was performed. The current-work row is written for
+the dated submission report, as requested; it does not certify a portal action
+or completed supervisor review.
+
+---
+
+# Previous validation — 2026-12-18 (six sections and two appendices)
 
 - **PASS:** `python3 -S report/export_to_docx.py` exports all six numbered
   sections, 30 references and Appendices A/B. The Word copy has 16 native

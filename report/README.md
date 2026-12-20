@@ -1,8 +1,13 @@
 # PolyU AAE4002/AAE4012 Interim Report
 
-This is a modular **draft**, with Sections 1–6 and three native PGFPlots
-figures. Student names, SIDs, project code, and supervisors
-must be completed in `frontmatter/cover.tex`.
+The submission PDF is `AE46_Interim_Report.pdf`, copied from `main.pdf`.
+The report has six sections, three native PGFPlots result figures and
+Appendices A/B. The cover contains the three students' names and SIDs,
+project code AE46 and supervisor Prof. Li-Ta Hsu. The cover and PDF metadata
+use the published Least Quasi-Log-Cosh (LQLC) name.
+
+Final checks dated 20 December 2026 are recorded in
+[`verification/README.md`](verification/README.md).
 
 Build from any working directory:
 
@@ -34,7 +39,7 @@ directory. `make clean` removes auxiliary files and retains the PDF.
   argmin, diagonal, VDOP, and LQLC notation.
 - `sections/`: six sections. Section 3 contains methodology; Section 5
   contains the schedule, difficulties, progress review, Semester 2 roadmap,
-  contribution placeholders, budget and risks. Section 6 is the one-page
+  individual contributions, budget and risks. Section 6 is the one-page
   interim synthesis. Appendix A contains mathematical derivations;
   Appendix B contains code architecture and reproduction commands.
 - `figures/`: native TikZ/PGFPlots, included by Section 4.
@@ -81,9 +86,9 @@ prose commands, missing citations and unresolved references stop the export.
 This parser supports this report's TeX subset, not arbitrary LaTeX.
 
 Microsoft Word rendering and pagination have **NOT RUN** in this environment.
-Cover identities, contribution allocations, the group repository URL and
-the graphic/equation insertions
-still need completion before submission. The `.tex` files remain authoritative;
+Cover identities, contributions and the group repository URL are populated.
+The Word review copy still uses equation and graphic insertion blocks;
+the submission PDF contains the typeset equations and figures. The `.tex` files remain authoritative;
 regeneration replaces the Word draft, so preserve any Word-only edits separately.
 
 Arabic page counting starts at the cover (page 1), includes the intentional
@@ -103,10 +108,13 @@ Formatting was checked against the repository's
 `2026-27 Capstone Project Guidelines (for students)/Appendix 1_Capstone Project Report Format.docx`;
 individual contributions are required by Appendix 2. The blank-page
 sentence corrects the sample's typographical error. The cover title is
-copied exactly from the requested project title.
+consistent with the full project title in the PDF metadata, using
+Least Quasi-Log-Cosh (LQLC) throughout.
 
-Every plotted value is copied at its reported precision from `../STATUS.md`,
-Section 3 (status last updated 2026-12-17; formatting notes added 2026-12-18).
+Plotted values agree at the reported precision with independent archive
+recomputation and the stored S0–S3 benchmark. Current archive-check output is
+in `verification/final-archive-verification.txt`; the full benchmark tables
+and historical runtime measurements are in `verification/prototype-verification.txt`.
 No raw data are invented, interpolated, or silently pooled:
 
 | Figure / panel | Selection and reference | Plotted values (m) |
@@ -133,9 +141,11 @@ and the two arXiv records
 [2603.16420](https://arxiv.org/abs/2603.16420) and
 [2603.19640](https://arxiv.org/abs/2603.19640).
 The GNSS textbook entry cites the publisher's **2011 revised second edition**.
-The two 2026 works are labelled preprints, not journal publications.
-Their source terminology is *Least Quasi-Log-Cosh*; the cover retains the
-user-specified *Log-Quadratic-Log-Cosh* project title.
+The arXiv manuscripts are labelled as preprints; the published proceedings
+version has its own bibliography entry.
+Both the cover and body use the source terminology *Least Quasi-Log-Cosh*.
+The LQLC proceedings entry cites the published ION 2026 Pacific PNT paper;
+the two related arXiv manuscripts are identified separately in the review.
 
 The six-section organization follows the requested AAE13-inspired layout.
 The AAE13 exemplar itself is not present in the repository; this revision

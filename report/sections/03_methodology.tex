@@ -210,7 +210,7 @@ weighted leverage and vertical-information sensitivity underlying this guard.
  \centering
  \setlength{\fboxsep}{8pt}
  \fbox{\begin{minipage}{0.91\textwidth}
-  \textbf{Geometry-Guarded Adaptive LQLC: verified epoch procedure}
+  \textbf{Verified epoch procedure for geometry-guarded adaptive LQLC}
   \begin{enumerate}
    \item Solve WLS with the current epoch's corrections, mask and priors.
     If the fit is missing or nonconverged, return that status.
@@ -249,9 +249,15 @@ Forming the normal matrix costs $O(mp^2)$, solving it costs $O(p^3)$, and
 weight evaluation costs $O(m)$. Since $m>p$ and the backtracking limit is
 fixed, the per-iteration order is $O(mp^2)$. An epoch includes WLS plus
 up to six candidate solves, and total cost also depends on their iteration
-counts. \texttt{STATUS.md} records approximately 0.132~ms/epoch for S0,
-including WLS initialization. That timing is machine-dependent and comes
-from the clean branch, so contaminated data may run slower.
+counts. Table~\ref{tab:benchmark-s0} reports 0.125~ms/epoch on the clean
+S0 branch, including WLS initialization. Timing depends on the host and
+load; contaminated data may run slower because they require candidate solves.
+
+Across the S0--S3 Sai Sha benchmark, the VDOP cap of 3.0 rejected zero
+candidates. Open-sky protection came from the WLS consistency gate, and
+S2's two scale increases followed IRLS nonconvergence, not VDOP violations.
+These observations do not isolate the guard's standalone effect. That
+requires the planned Semester~2 geometry stress-tests and component ablations.
 
 \textbf{Planned scale and continuous-guard extensions.}
 An epochwise robust scale $\widehat s$ is not computed in the verified
@@ -297,7 +303,8 @@ estimator ablation.
   \midrule
   \texttt{run12\_}\newline\texttt{Corection\_diff}
    & To Kwa Wan; 6,693
-   & Full-correction LS/LQLC pair; all outputs; 100\% convergence.
+   & Full-correction LS/LQLC pair; $s=5$~m, $5^\circ$ mask;
+     all outputs; 100\% convergence.
    & Surveyed $(22.313095^\circ,114.19142326^\circ,3.0\ \mathrm{m})$;
      horizontal/vertical RMS accuracy. \\
   \texttt{run14\_}\newline\texttt{Sweep\_s\_m\_TST}
@@ -307,7 +314,8 @@ estimator ablation.
    & No surveyed truth; scatter about each selected solution mean. \\
   \texttt{run20}
    & Tsim Sha Tsui; 3,861
-   & Elevation/constellation-prior study; all outputs, including
+   & Elevation/constellation-prior study; $s=0.3$~m, $15^\circ$ mask;
+     all outputs, including
      nonconverged finite fixes.
    & No surveyed truth; horizontal RMS scatter and vertical population
      standard deviation. \\
@@ -333,6 +341,9 @@ $W_{ii}=q_i^{-2}\min(1,1.345q_i/\abs{e_i})$ with its continuous limit
 at zero. This fixed tuning may not be optimal for every scenario. The
 adaptive prototype shares the WLS seed and prior, so its scale selector
 can be evaluated directly against that baseline.
+
+The Sai Sha observations are sampled at 1~Hz. The 598 epochs span a
+597~s observation window from the first timestamp to the last.
 
 \begin{table}[htbp]
  \centering
@@ -418,8 +429,9 @@ standard-library tools:
   measured separately from numerical reproducibility and includes each
   estimator's LS/WLS initialization.
 \end{enumerate}
-The first step checks archived outputs without rerunning the solver, so
-together these checks confirm that the stated results reproduce.
+The first step checks archived outputs without rerunning the solver.
+It confirms that the stored archive values match the reported metrics;
+the prototype rerun separately checks the controlled benchmark.
 
 Two discrepancies between expectation and result shape the next
 experiments. Robust weighting should leave clean observations essentially

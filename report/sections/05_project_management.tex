@@ -117,8 +117,8 @@ final writing period, and additional methods stay optional.
 \label{sec:management-difficulties}
 
 Table~\ref{tab:difficulties} links the main Semester~1 obstacles to
-implemented responses and the evidence behind each. The nine-satellite
-leverage floor is diagnosed but not yet resolved, and the Semester~2 plan
+implemented responses and the evidence behind each. Residual error under
+low redundancy is diagnosed but not yet resolved, and the Semester~2 plan
 carries its remaining validation work.
 
 \begin{table}[htbp]
@@ -141,7 +141,7 @@ carries its remaining validation work.
    & Only To Kwa Wan has surveyed archive truth; TST/Sai Sha remain
     scatter-only, and S1--S3 measure clean-WLS sensitivity
     (Section~\ref{sec:results-reference}). \\
-  Nine-satellite leverage floor under $+50$~m NLOS
+  Residual error with nine satellites under $+50$~m NLOS
    & Diagnosed residual masking and bounded-score pull; kept the guard
     and convergence checks in place.
    & S2 H/V RMSE reductions are 54.3\%/60.3\% against LS; five unknowns
@@ -163,8 +163,7 @@ carries its remaining validation work.
 \subsection{Current Work Review}\label{sec:management-review}
 
 Table~\ref{tab:current-work} separates completed interim evidence
-from ongoing interpretation and future final-project deliverables as of
-18 December 2026.
+from future final-project deliverables at submission on 21 December 2026.
 
 \begin{table}[htbp]
  \centering
@@ -178,8 +177,8 @@ from ongoing interpretation and future final-project deliverables as of
    archive verification and surveyed/scatter separation. & 1.2.1; M1--M2 \\
   Completed & Discrete truth-free prototype; six-estimator S0--S3 benchmark;
    combined 22-test suite and preliminary figures. & 1.2.2--1.2.3; M3--M4 \\
-  In Progress & Failure-envelope interpretation, interim editing, group
-   contribution confirmation and supervisor review before submission.
+  Submitted & Interim Report with preliminary interpretation and group
+   contributions. Subsequent revisions will incorporate supervisor feedback.
    & 1.2.3; interim report \\
   Planned for Semester 2 & Independent urban references, leverage-aware
    continuous estimator, fixed-tuning comparisons and full ablations.
@@ -199,27 +198,27 @@ comes before the final writing freeze, and unsuccessful extensions will be
 reported.
 
 \begin{enumerate}
- \item \textbf{January: secure independent urban references (M5).}
+ \item \textbf{Secure independent urban references in January (M5).}
   Obtain and align quality-checked surveyed/RTK or UrbanNav data,
   document reference uncertainty, coordinate frames and time alignment,
   and freeze calibration/test splits. TST/Sai Sha stay scatter-only
   evidence unless an independent reference becomes available.
- \item \textbf{February--March: develop the final estimator (M6).}
+ \item \textbf{Develop the final estimator in February--March (M6).}
   Evaluate leverage-aware residual normalization, continuous scale
   selection and continuous geometry protection against the discrete
   Semester~1 prototype. Document handling near unit leverage and
   compare richer satellite geometries.
- \item \textbf{February--March: complete held-out validation and full ablations (M6).}
+ \item \textbf{Complete held-out validation and full ablations in February--March (M6).}
   Freeze tuning, compare WLS, Huber, Cauchy, IGG-III and fixed-scale LQLC,
   and isolate the residual gate, geometry guard and solver. Report errors,
   tails, jumps, convergence, missing outputs and computational cost.
- \item \textbf{March--April: prepare the conference manuscript and Final Report (M7).}
+ \item \textbf{Prepare the conference manuscript and Final Report in March--April (M7).}
   Freeze core comparisons before April, rerun the verification suite and
   consolidate evidence and limitations into the manuscript and report.
   Conference submission depends on results and supervisor review.
   Submit the Final Report on \textbf{16 April 2027}, together with the
   Originality Report, log sheet and peer assessments.
- \item \textbf{April: prepare and deliver the Oral Presentation (M8), 19--21 April 2027.}
+ \item \textbf{Prepare and deliver the Oral Presentation on 19--21 April 2027 (M8).}
   Rehearse the observation model, open-sky failure, leverage limitation
   and reference distinctions; finalize individual contribution records.
 \end{enumerate}
@@ -228,8 +227,9 @@ reported.
 
 \subsection{Individual Student Contributions}\label{sec:management-contributions}
 
-Appendix~2 requires each student's contribution to be stated explicitly.
-All three group members contributed equally (33.3\% each) across Semester~1
+Appendix~2 of the capstone guidelines requires each student's contribution
+to be stated explicitly. All three group members contributed equally
+(33.3\% each; equal one-third share; rounding applies) across Semester~1
 literature review, estimator development, verification, and interim report
 preparation, and will maintain an equal division of responsibilities in
 Semester~2 as summarized in Table~\ref{tab:contributions}.
@@ -237,7 +237,8 @@ Semester~2 as summarized in Table~\ref{tab:contributions}.
 \begin{table}[htbp]
  \centering
  \setlength{\tabcolsep}{4pt}
- \caption{Individual student contributions across work packages (equal 33.3\% share per member; total 100\%).}
+ \caption{Individual student contributions across work packages.
+ Each member has an equal one-third share, shown as 33.3\% after rounding.}
  \label{tab:contributions}
  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.8cm}YY>{\raggedright\arraybackslash}p{1.4cm}@{}}
   \toprule
@@ -248,7 +249,7 @@ Semester~2 as summarized in Table~\ref{tab:contributions}.
   Cheung Tseng Chi (23077945D) & WP2, WP4, WP5: data provenance, archive verification, injection benchmark, and reference alignment.
    & Archived multi-environment analysis, controlled S0--S3 benchmark validation, and Semester~2 independent urban dataset preparation. & 33.3\% \\
   Tse Chun Sing (23022065D) & WP1, WP7, WP8: literature review, evidence synthesis, project schedule, manuscript, and presentation.
-   & Critical literature synthesis, project management documentation, report editing, and Semester~2 ablation analysis and final manuscript preparation. & 33.3\% \\
+   & Critical literature synthesis, project management documentation, report editing, and Semester~2 evidence synthesis and final manuscript preparation. & 33.3\% \\
   \bottomrule
  \end{tabularx}
 \end{table}
@@ -283,21 +284,23 @@ permitted use will be recorded with the evaluation configuration.
 \subsection{Risk Analysis and Mitigation Matrix}\label{sec:management-risks}
 
 Table~\ref{tab:risks} records qualitative planning judgements. The
-proposed WP owner will review each trigger when the relevant milestone is
+assigned WP owner will review each trigger when the relevant milestone is
 assessed, and each mitigation ties to a reproducible check or a scope
-decision.
+decision. Shing Yan Nok leads WP6 method validation, including the
+leverage/guard comparisons and ablations.
 
 \begin{table}[p]
  \centering
  \setlength{\tabcolsep}{3pt}
  \caption{Technical and delivery risks, with qualitative likelihood and
- impact. Ownership follows the editable work-package allocation.}
+ impact. Ownership follows the work-package allocation in
+ Table~\ref{tab:contributions}.}
  \label{tab:risks}
  \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.9cm}>{\raggedright\arraybackslash}p{1.6cm}>{\raggedright\arraybackslash}p{1.35cm}Y@{}}
   \toprule
   Risk / owner & Likelihood & Impact & Trigger and concrete mitigation \\
   \midrule
-  Low redundancy / leverage floor; WP3, WP6
+  Low redundancy / high leverage; WP3, WP6
    & High & High
    & Too few retained ranges or dominant leverage: report satellite count,
     rank and VDOP; test leverage normalization and richer geometry.

@@ -26,7 +26,7 @@ least squares (WLS) incorporates predicted measurement quality, but a
 strong reflected signal can still receive substantial prior weight
 \citep{groves2013height}.
 
-LQLC replaces quadratic tail growth with approximately linear growth,
+Least Quasi-Log-Cosh (LQLC) replaces quadratic tail growth with approximately linear growth,
 which limits the score of a large residual \citep{li2026logistic}. Its scale
 $s$ controls when attenuation becomes substantial. A small scale helps
 under urban contamination but also attenuates legitimate open-sky noise.
@@ -62,14 +62,10 @@ true position error.
 \subsection{Aims, Research Hypothesis, and Objectives}\label{sec:objectives}
 
 The aim is to develop and evaluate a computationally modest, runtime
-truth-free scale selector for prior-weighted LQLC SPP. The working title
-is \emph{Geometry-Guarded Adaptive Log-Quadratic-Log-Cosh Estimation for
-Truth-Free Urban GNSS Single-Point Positioning}. As clarified in
-Section~\ref{sec:lit-lqlc}, the source literature calls the underlying
-weighting rule Least Quasi-Log-Cosh. The proposed contribution is its
+truth-free scale selector for prior-weighted LQLC SPP. The proposed contribution is its
 tuning and evaluation; the loss function itself is unchanged.
 
-\textbf{Topic~1 research hypothesis.} Combining prior-normalized residual
+The research hypothesis is that combining prior-normalized residual
 consistency with an explicit cap on weighted VDOP relative to the same
 epoch's WLS solution can preserve WLS-like open-sky behaviour while
 reducing contamination-induced horizontal and vertical errors at useful
@@ -85,7 +81,7 @@ observation-model baseline, and the preliminary prototype and feasibility
 study. Completion below refers to these interim milestones only.
 
 \textbf{Semester~2 Final Report deliverables (Objective 1.2.4).}
-Independent RTK/UrbanNav urban validation, a leverage-aware continuous
+Independent Real-Time Kinematic (RTK) or UrbanNav urban validation, a leverage-aware continuous
 estimator, full ablations and a conference manuscript make up the final
 project phase.
 
@@ -131,7 +127,8 @@ gains are not surveyed urban accuracy.
 In Semester~2, develop and evaluate the final leverage-aware continuous
 estimator and test held-out urban observations with surveyed or
 quality-checked independent RTK references, including suitable Hong Kong UrbanNav
-data \citep{hsu2023urbannav}. Compare WLS, Huber, Cauchy, IGG-III and
+data \citep{hsu2023urbannav}. Compare WLS, Huber, Cauchy,
+Institute of Geodesy and Geophysics III (IGG-III) and
 fixed-scale LQLC using documented calibration and common evaluation
 conditions. Complete the full component-ablation study, including removal
 of the residual gate and geometry guard in separate ablations, report

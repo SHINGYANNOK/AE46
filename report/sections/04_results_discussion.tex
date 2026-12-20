@@ -33,12 +33,12 @@ absolute accuracy in these archives.
   \midrule
   run12 / surveyed RMS & LS & 6,693 & 5.878 & 15.330 & 100.00 \\
    & LQLC & 6,693 & 4.289 & 11.003 & 100.00 \\
-  run14 / scatter & LS & 3,846 & 26.953 & --- & 100.00 \\
-   & LQLC, $s=1$~m & 3,846 & 2.363 & --- & 100.00 \\
+  run14 / scatter & LS & 3,846 & 26.953 & -- & 100.00 \\
+   & LQLC, $s=1$~m & 3,846 & 2.363 & -- & 100.00 \\
   run20 / scatter & LQLC & 3,861 & 2.349 & 8.118 & 95.70 \\
    & \texttt{LQLC\_sig\_w\_s} & 3,861 & 1.571 & 3.547 & 97.31 \\
-  run28 / scatter & LS & 598 & --- & 3.169 & 100.00 \\
-   & LQLC, $s=0.3$~m & 598 & --- & 6.939 & 72.41 \\
+  run28 / scatter & LS & 598 & -- & 3.169 & 100.00 \\
+   & LQLC, $s=0.3$~m & 598 & -- & 6.939 & 72.41 \\
   \bottomrule
  \end{tabularx}
 \end{table}
@@ -95,8 +95,10 @@ Nonconverged outputs stay in the metrics, and convergence is reported
 separately with all 598 input epochs as denominator. S0 uses scatter about each
 estimator's own mean. S1--S3 use the same epoch's clean S0 WLS solution
 as the evaluation reference and never feed it into the contaminated fit.
-Their RMSE, horizontal 95th percentile ($h_{95}$) and maximum consecutive
-3D jump are injection-sensitivity measures in metres.
+Their RMSE and horizontal 95th percentile ($h_{95}$) measure displacement
+from clean WLS in metres. Maximum jump instead measures the largest 3D
+displacement between consecutive epoch solutions from the tested
+estimator; it uses no clean-WLS reference.
 
 \begin{table}[htbp]
  \centering
@@ -152,11 +154,14 @@ denominator with a different prior.
  \end{tabularx}
 \end{table}
 
-S1 shows a moderate advantage. Adaptive horizontal
+S1 shows a mixed result. Adaptive horizontal
 and vertical RMSE are 6.746/14.574~m, lower than LS's 8.043/18.771~m,
 with full convergence. Weighted Huber has slightly lower horizontal RMSE
-(6.727~m) and fixed-$1.0$ LQLC has lower vertical RMSE (12.783~m), but
-neither converges on every epoch. Adaptive maximum jump is 76.322~m,
+(6.727~m). All three robust baselines have lower vertical RMSE than the
+adaptive prototype: fixed-$1.0$ LQLC gives 12.783~m, fixed-$0.3$ LQLC
+13.350~m and weighted Huber 13.689~m, although none converges on every
+epoch. Adaptive $h_{95}$ is slightly higher than LS's
+(13.515~m versus 12.689~m). Adaptive maximum jump is 76.322~m,
 above LS's 64.621~m, so the lower RMSE comes with larger jumps between
 consecutive solutions.
 
@@ -215,9 +220,9 @@ S3 marks the limit of the prototype. Adaptive convergence stays at 100\%,
 but horizontal RMSE improves only from 17.901 to 17.324~m (about 3.2\%).
 Vertical RMSE worsens from 30.137 to 31.061~m, and both $h_{95}$ and
 maximum jump exceed LS. Two biases can agree with a shifted position and
-clock solution, and the geometry guard does nothing to stop that. In
-summary, Semester~1 shows clean-sky protection and substantial single-bias
-mitigation in S2, with multiple biases as the open limitation.
+clock solution without violating the geometry cap. The benchmark shows
+clean-sky protection and substantial single-bias mitigation in S2, while
+multiple biases remain an open limitation.
 
 \input{figures/fig1_s0_opensky}
 \input{figures/fig2_s2_nlos}
@@ -255,12 +260,15 @@ IRLS reaches its tolerance within 60 iterations in nonlinear SPP.
 Strongly changing weights, weak vertical information and repeated
 relinearization can produce slow or unstable updates. In the adaptive
 S0 branch no robust iteration is needed, since returning WLS preserves
-its weights and VDOP. Candidate acceleration and convergence rejection
-also differ from the fixed baselines, so separate gate, guard and solver
-ablations are needed before crediting the whole convergence gain to the
-VDOP guard.
+its weights and VDOP. Across S0--S3, the VDOP cap of 3.0 triggered zero
+candidate rejections. The WLS consistency gate provided open-sky
+protection; S2's two scale increases followed IRLS nonconvergence rather
+than VDOP violations. Candidate acceleration and convergence rejection
+also differ from the fixed baselines. The guard's standalone effect
+therefore remains unmeasured and requires the planned Semester~2 geometry
+stress-tests and separate gate, guard and solver ablations.
 
-\subsubsection{Why severe single-range NLOS leaves a leverage-limited error floor}
+\subsubsection{Why severe single-range NLOS leaves residual error under low redundancy}
 \label{sec:results-leverage}
 
 A bounded score does not remove a gross outlier. S2's horizontal
@@ -288,7 +296,8 @@ Small post-fit residuals can also slip past the current gate, which has no
 leverage normalization, and the guard deliberately limits how much
 information may be discarded. Together these explain how substantial
 mitigation coexists with remaining bias. The 9.194~m horizontal RMSE
-is the floor observed for this discrete prototype and benchmark. The much
+is the residual error observed for this discrete prototype and benchmark,
+rather than a proved lower bound. The much
 weaker S3 result adds to the case for additional redundancy and
 explicit multiple-bias tests.
 

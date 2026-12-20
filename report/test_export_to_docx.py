@@ -96,6 +96,9 @@ class ExportAcceptance(unittest.TestCase):
         self.assertIn('Cheung Tseng Chi (23077945D)', self.text)
         self.assertIn('Tse Chun Sing (23022065D)', self.text)
         self.assertIn('Academic Supervisor:', self.text)
+        self.assertIn('Prof. Li-Ta Hsu', self.text)
+        self.assertIn('Geometry-Guarded Adaptive Least Quasi-Log-Cosh (LQLC)', self.text)
+        self.assertNotIn('Log-Quadratic-Log-Cosh', self.text)
         self.assertIn('21 December 2026', self.text)
         self.assertIn('Capstone Project INTERIM REPORT', self.text)
         headings = [paragraph_text(p) for p in self.document.findall('w:body/w:p', NS)
@@ -127,10 +130,16 @@ class ExportAcceptance(unittest.TestCase):
         self.assertEqual(inline.plain(r'Appendix~\ref{app:leverage}'), 'Appendix A.3')
         self.assertRegex(reader.refs['eq:app-leverage-vdop'], r'^A\.\d+$')
         for phrase in ['486/486', '39 configurations', '22/22',
-                       'report/export_to_docx.py', 'verification/verify_runs.py',
+                       'report/build.sh', 'verification/verify_runs.py',
                        'experiments/topic1_adaptive_lqlc.py',
-                       'Group GitHub repository URL: https://github.com/SHINGYANNOK/AE46']:
+                       'https://github.com/SHINGYANNOK/AE46',
+                       'retained separately and are available upon request']:
             self.assertIn(phrase, self.text)
+        for phrase in ['Before handover', 'STATUS.md', 'Student names to be completed',
+                       'export_to_docx', 'Topic 1', 'editable Word draft',
+                       'DOCX exporter', 'insertion placeholders',
+                       "Word's contents field", 'authoritative typeset report']:
+            self.assertNotIn(phrase, self.text)
         contents = [paragraph_text(p) for p in self.document.findall('w:body/w:p', NS)
                     if p.find('w:pPr/w:pStyle[@w:val="TOC1"]', NS) is not None]
         self.assertLess(contents.index('6 Interim Summary'), contents.index('References'))
@@ -145,13 +154,11 @@ class ExportAcceptance(unittest.TestCase):
             'PYTHONDONTWRITEBYTECODE=1 python3 -S -m unittest -v '
             'verification/test_verify_runs.py experiments/test_topic1_adaptive_lqlc.py',
             'PYTHONDONTWRITEBYTECODE=1 python3 -S -m experiments.topic1_adaptive_lqlc',
-            'python3 -S report/export_to_docx.py',
-            'PYTHONDONTWRITEBYTECODE=1 python3 -S -m unittest discover -s report '
-            "-p 'test_export_to_docx.py' -v",
             'PATH="$HOME/.local/bin:$PATH" bash report/build.sh',
         ]
+        commands_text = re.sub(r'\s*\\\s+', ' ', self.text)
         for command in commands:
-            self.assertIn(command, self.text)
+            self.assertIn(command, commands_text)
 
     def test_all_24_benchmark_rows_against_experiment_output(self):
         tables = self.document.findall('.//w:tbl', NS)

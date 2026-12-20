@@ -129,6 +129,7 @@ SYMBOLS = {
     'rho': 'ρ', 'delta': 'δ', 'Delta': 'Δ', 'epsilon': 'ε', 'eta': 'η',
     'omega': 'ω', 'phi': 'φ', 'Phi': 'Φ', 'lambda': 'λ', 'alpha': 'α', 'beta': 'β',
     'gamma': 'γ', 'Gamma': 'Γ', 'pi': 'π', 'ell': 'ℓ', 'infty': '∞',
+    'varepsilon': 'ε', 'textbackslash': '\\',
     'leq': '≤', 'geq': '≥', 'll': '≪', 'times': '×', 'pm': '±',
     'simeq': '≈', 'sim': '∼', 'rightarrow': '→', 'in': '∈', 'mid': '|',
     'circ': '°', 'ldots': '…', 'cdots': '…', 'partial': '∂',
@@ -141,7 +142,7 @@ SYMBOLS = {
 IGNORE = {'noindent', 'centering', 'selectfont', 'raggedright', 'arraybackslash',
           'vfill', 'doublespacing', 'FloatBarrier', 'displaystyle', 'left',
           'right', 'bigl', 'bigr', 'quad', 'qquad', 'toprule', 'midrule',
-          'bottomrule', 'hline', 'nopagebreak'}
+          'bottomrule', 'hline', 'nopagebreak', 'samepage'}
 UNWRAP = {'texttt', 'mathrm', 'mathbf', 'mathsf', 'mathcal', 'boldsymbol',
           'vect', 'mat', 'operatorname', 'text', 'textrm'}
 ACCENTS = {"'": '\u0301', '`': '\u0300', '"': '\u0308', '^': '\u0302',

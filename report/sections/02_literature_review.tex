@@ -133,7 +133,7 @@ useful, and the practical question is whether its stochastic
 assumptions survive NLOS reception. Garcia Crespillo et al.
 compare robust GNSS estimators under different pseudorange uncertainty
 models and show how much the prior model matters
-\citep{garciacrespillo2020robust}. A robust kernel complements a calibrated
+\citep{garciacrespillo2020robust}. A robust kernel complements a specified
 prior and cannot rescue a poor one.
 
 \subsection{Fault Detection and Exclusion versus Robust M-Estimation}
@@ -158,7 +158,8 @@ then remove the wrong satellite, while exhaustive multiple-fault testing
 requires many subsets. Knight and Wang's comparison finds no
 universally successful outlier procedure and treats the single-outlier case
 separately from multiple contamination
-\citep{knight2009comparison}. More recent PPP-AR studies motivate robust
+\citep{knight2009comparison}. More recent Precise Point Positioning with
+Ambiguity Resolution (PPP-AR) studies motivate robust
 filtering partly by the computational growth of multi-hypothesis FDE
 \citep{belles2025robust,belles2026guide}. Their evidence comes from recursive,
 code-and-carrier positioning with controlled fault injections, so it
@@ -261,14 +262,13 @@ remaining position error exceeds a safety limit, and exclusion can
 be conservative enough to reduce availability. A fair comparison therefore
 reports error, convergence and solution availability separately.
 
-\subsection{Logistic Error Models and Log-Quadratic-Log-Cosh Estimation}
+\subsection{Logistic Error Models and Least Quasi-Log-Cosh Estimation}
 \label{sec:lit-lqlc}
 
 Li et al. derive an urban GNSS estimator from a logistic measurement-error
 model and evaluate it in Hong Kong \citep{li2026logistic}. Their published
-name is \emph{Least Quasi-Log-Cosh} (LQLC); the present project's
-\emph{Log-Quadratic-Log-Cosh} wording denotes the same log-cosh weighting
-rule. Their contribution is a GNSS error-model formulation and evaluation
+name is \emph{Least Quasi-Log-Cosh} (LQLC), which is used throughout this
+report. Their contribution is a GNSS error-model formulation and evaluation
 built on existing smooth robust losses. For a centred logistic error with scale $s>0$ in metres,
 \begin{equation}
  f(e\mid s)=\frac{1}{4s}\operatorname{sech}^{2}\!\left(\frac{e}{2s}\right),
@@ -617,7 +617,7 @@ smooth inner loss gives a mapping from inputs to outputs that is not
 entirely smooth. A relative cap or WLS fallback cannot restore good
 geometry when the original WLS geometry is already poor.
 
-The research gap is this: \emph{the reviewed
+The research gap is that \emph{the reviewed
 work contains no validated, short-latency, runtime truth-free
 scale-selection rule for prior-weighted LQLC snapshot SPP that explicitly
 limits the loss of vertical information relative to the same epoch's WLS
@@ -627,7 +627,7 @@ constrained reweighting method, or a new integrity guarantee. What this
 project investigates is the selection rule and its diagnosed failure
 envelope, with the LQLC loss left as published.
 
-A calibrated elevation/constellation
+A specified elevation/constellation
 prior, a residual-consistency signal and a check on the geometry induced
 by each candidate scale together address the gap. The proposed guard takes the form
 \begin{equation}
