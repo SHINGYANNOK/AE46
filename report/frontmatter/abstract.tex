@@ -1,0 +1,22 @@
+This interim report presents the Semester 1 progress of developing
+Geometry-Guarded Adaptive Log-Quadratic-Log-Cosh (LQLC) estimation for
+truth-free urban global navigation satellite system (GNSS) single-point
+positioning. The literature review and verified baseline motivate a
+preliminary prototype that limits outlier influence while protecting
+vertical geometry, using observation data without runtime truth coordinates.
+
+Archived To Kwa Wan results provide the urban motivation: corrected LQLC
+reduces surveyed horizontal and vertical root-mean-square errors by
+27.0\% and 28.2\% relative to least squares (LS). In the open-sky Sai Sha
+archive, however, fixed-scale LQLC increases vertical scatter by
+$2.19\times$. In the clean S0 benchmark, the adaptive prototype preserves
+weighted least squares (WLS), achieving 100\% convergence, 2.773~m
+vertical scatter and a mean vertical dilution of precision (VDOP) ratio
+of 1.000. A preliminary S2 test with a rotating single-satellite $+50$~m
+non-line-of-sight (NLOS) bias reduces horizontal/vertical RMSE by
+54.3\%/60.3\% against LS, measured relative to clean WLS.
+
+These results show the approach is feasible, though low redundancy and
+multiple simultaneous biases remain open problems. Semester~2 will add
+independent urban validation, the final leverage-aware continuous estimator,
+full component ablations and a conference manuscript.

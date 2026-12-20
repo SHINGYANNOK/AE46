@@ -1,0 +1,95 @@
+\section{Reproducible Codebase and Verification Suite}\label{app:reproducibility}
+
+The repository separates the production solver, independent archive
+verification, controlled estimator benchmark and report export.
+Table~\ref{tab:codebase} identifies each role. The verification suite
+checks the stored numerical evidence, which leaves atmospheric models,
+survey quality and generalization to unseen urban data for Semester~2.
+
+\subsection{Architecture and Verification Responsibilities}
+\label{app:architecture}
+
+\begin{table}[htbp]
+ \centering
+ \setlength{\tabcolsep}{4pt}
+ \caption{Codebase architecture and reproducible evidence boundaries.
+ Paths are relative to the project root.}
+ \label{tab:codebase}
+ \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{5.1cm}Y@{}}
+  \toprule
+  File / suite & Responsibility and verification evidence \\
+  \midrule
+  \path{spp_switches.py}
+   & Main multi-constellation snapshot LS/LQLC solver: per-system clocks,
+    Sagnac/troposphere/ionosphere corrections, elevation mask, IRLS and
+    output scoring. Archived configurations and outputs are preserved. \\
+  \path{verification/verify_runs.py}
+   & Independent standard-library recomputation of 486/486 metrics across
+    39 archived configurations; maximum dimensional difference
+    $3.73\times10^{-9}$~m. Does not rerun or overwrite archived solves. \\
+  \path{experiments/topic1_adaptive_lqlc.py}
+   & Six-estimator S0--S3 benchmark on 598 Sai Sha epochs; deterministic
+    injections, truth-free gate/guard selection and clean-WLS sensitivity.
+    The combined verification/prototype suite passes 22/22 tests:
+    13 archive tests and nine prototype tests. \\
+  \path{report/export_to_docx.py}
+   & Standard-library conversion of the report sources into an editable
+    Word draft with six sections, 30 references and Appendices A/B.
+    Equations and graphical figures use labeled insertion placeholders. \\
+  \path{report/test_export_to_docx.py}
+   & Export acceptance checks for structure, bibliography, benchmark rows,
+    appendix references, placeholders, typography and valid DOCX ZIP/XML;
+    these are separate from the 22 numerical verification tests. \\
+  \bottomrule
+ \end{tabularx}
+\end{table}
+
+\subsection{Exact Reproduction Commands and Required Inputs}
+\label{app:commands}
+
+Run the following commands from the repository root, with
+Python~3 and the existing CSV inputs and run archives available. The
+verifier reads the stored configuration and output files in the
+original run folders, and the prototype reads \path{data_saisa.csv}.
+Observation data may not be distributed through Git. The
+standard-library verifier, prototype and DOCX exporter need no package
+installation. The main production solver has its own NumPy/pandas
+dependencies, and the checks below never invoke it.
+
+\begin{enumerate}
+ \raggedright
+ \item \textbf{Verify archived metrics without rerunning archived solvers:}
+  \nopagebreak\newline\texttt{python3 -S verification/verify\_runs.py}
+ \item \textbf{Run the combined 22-test numerical suite:}
+  \nopagebreak\newline\texttt{PYTHONDONTWRITEBYTECODE=1 python3 -S -m unittest -v verification/test\_verify\_runs.py experiments/test\_topic1\_adaptive\_lqlc.py}
+ \item \textbf{Reproduce all six estimators on all four scenarios:}
+  \nopagebreak\newline\texttt{PYTHONDONTWRITEBYTECODE=1 python3 -S -m experiments.topic1\_adaptive\_lqlc}
+ \item \textbf{Regenerate the editable Word review draft:}
+  \nopagebreak\newline\texttt{python3 -S report/export\_to\_docx.py}
+ \item \textbf{Check the Word export:}
+  \nopagebreak\newline\texttt{PYTHONDONTWRITEBYTECODE=1 python3 -S -m unittest discover -s report -p 'test\_export\_to\_docx.py' -v}
+ \item \textbf{Build the authoritative typeset report:}
+  \nopagebreak\newline\texttt{PATH="\$HOME/.local/bin:\$PATH" bash report/build.sh}
+ \end{enumerate}
+
+The archive acceptance tolerances are $10^{-4}$~m for dimensional metrics,
+$10^{-10}$ for other scalar differences and exact agreement for epoch
+counts. Benchmark metrics include finite nonconverged outputs and list
+convergence and missing fits separately, as specified in
+Section~\ref{sec:method-data}. Runtime measurements depend on the host
+and load; a new timing is not expected to equal an archived timing.
+The report retains the measured values and their original labels.
+
+The build uses Tectonic and its bundled BibTeX by default; first-time
+package/font downloads may require network access. A standard TeX Live
+installation can instead run \texttt{bash report/build.sh pdflatex} or
+\texttt{bash report/build.sh xelatex}. Word's contents field can be updated
+after pagination. Equation and graphical-figure insertion placeholders
+must be completed if Word is used for final typesetting; the PDF renders
+the original equations and native TikZ/PGFPlots figures.
+
+\textbf{Group GitHub repository URL:} \url{https://github.com/SHINGYANNOK/AE46}
+
+Before handover, record the code revision, input provenance, exact
+configuration, output selection and verification results alongside the
+report.

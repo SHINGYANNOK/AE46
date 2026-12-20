@@ -1,0 +1,56 @@
+\documentclass[10pt,a4paper]{article}
+\input{preamble}
+
+\begin{document}
+% Count every physical page, including the cover and intentional blank page.
+% Suppress their printed numbers without restarting the Arabic sequence.
+\pagenumbering{arabic}
+\input{frontmatter/cover}
+\clearpage
+\thispagestyle{empty}
+\null\vfill
+\begin{center}Leave this page blank on purpose\end{center}
+\vfill\null
+\clearpage
+
+\tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{List of Figures}
+\listoffigures
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{List of Tables}
+\listoftables
+\clearpage
+
+\phantomsection
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+\input{frontmatter/abstract}
+\clearpage
+
+\input{sections/01_introduction}
+\clearpage
+\input{sections/02_literature_review}
+\clearpage
+\input{sections/03_methodology}
+\clearpage
+\input{sections/04_results_discussion}
+\clearpage
+\input{sections/05_project_management}
+\clearpage
+\input{sections/06_interim_summary}
+\clearpage
+
+\phantomsection
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{apalike}
+\bibliography{references}
+\clearpage
+
+\appendix
+\input{sections/appendix_a_derivations}
+\clearpage
+\input{sections/appendix_b_reproducibility}
+\end{document}

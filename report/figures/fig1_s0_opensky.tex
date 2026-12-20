@@ -1,0 +1,30 @@
+% Data: STATUS.md section 3, run28 and Topic 1 S0. Three-decimal values
+% are copied as reported, not presented as full-precision raw observations.
+\begin{figure}[p]
+  \centering
+  \begin{tikzpicture}
+    \begin{groupplot}[
+      group style={group size=2 by 1,horizontal sep=1.8cm},
+      report axis,width=0.40\textwidth,height=6cm,
+      ybar,/pgf/bar width=20pt,ymin=0,ymax=8,
+      ylabel={Vertical scatter (m)},nodes near coords,
+      xtick=data,enlarge x limits=0.6,
+    ]
+      \nextgroupplot[title={(a) Archived run28},symbolic x coords={LS,Fixed LQLC}]
+      \addplot[fill=reportgrey,draw=reportgrey] coordinates {(LS,3.169) (Fixed LQLC,6.939)};
+      \nextgroupplot[title={(b) Prototype S0},
+        xtick={0},xticklabels={Adaptive LQLC},
+        xmin=-1,xmax=1,enlarge x limits=false]
+      \addplot[fill=reportteal,draw=reportteal] coordinates {(0,2.773)};
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption[Sai Sha open-sky vertical scatter: archived and prototype results.]{%
+    Sai Sha open-sky vertical scatter about each estimator's own mean;
+    no surveyed ground truth. (a) Archived run28, fixed $s=0.3$~m:
+    LS 3.169~m and LQLC 6.939~m; convergence 100\% and 72.41\%.
+    (b) Separate prototype S0 experiment: adaptive LQLC 2.773~m,
+    100\% convergence, VDOP ratio 1.000. Both use 598 epochs;
+    all finite outputs, including nonconverged fixes, enter scatter metrics.
+    Panels retain their distinct experimental sources.}
+  \label{fig:s0}
+\end{figure}

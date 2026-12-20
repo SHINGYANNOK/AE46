@@ -1,0 +1,82 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="7.16in" height="3.1479in" viewBox="0 0 1160 510" role="img" aria-labelledby="title description" font-family="Times New Roman, Liberation Serif, Times, serif" font-size="18" fill="#18212b">
+  <title id="title">S2 Sai Sha +50 m NLOS: estimator comparison</title>
+  <desc id="description">All six estimators, 598 epochs, GPS+Galileo, 10 degree mask. All finite outputs included, including nonconverged fixes. RMSE references same-epoch clean WLS, not surveyed truth. Labels rounded to three decimals; exact values in metadata and data-value attributes.</desc>
+  <metadata>{"data": "data_saisa.csv", "epochs": 598, "metrics": {"Adaptive_GG_LQLC": {"conv_pct": 100.0, "hRMSE_vs_clean_WLS": 9.194319021138968, "vRMSE_vs_clean_WLS": 18.61604464539164}, "Huber_W": {"conv_pct": 65.21739130434783, "hRMSE_vs_clean_WLS": 9.248634119781924, "vRMSE_vs_clean_WLS": 20.253591906132016}, "LQLC_s0.3": {"conv_pct": 69.89966555183946, "hRMSE_vs_clean_WLS": 15.348608589404892, "vRMSE_vs_clean_WLS": 22.433992543575098}, "LQLC_s1.0": {"conv_pct": 75.41806020066889, "hRMSE_vs_clean_WLS": 15.902009578625185, "vRMSE_vs_clean_WLS": 23.86702083455297}, "LS": {"conv_pct": 100.0, "hRMSE_vs_clean_WLS": 20.10247185106186, "vRMSE_vs_clean_WLS": 46.90515499676212}, "WLS": {"conv_pct": 100.0, "hRMSE_vs_clean_WLS": 20.41955425462341, "vRMSE_vs_clean_WLS": 47.41734752732894}}, "reference": "clean WLS, not truth", "scenario": 2}</metadata>
+  <rect width="1160" height="510" fill="white" />
+  <text x="32" y="34" font-size="24" text-anchor="start" fill="#18212b" font-weight="bold">S2 Sai Sha +50 m NLOS: estimator comparison</text>
+  <text x="32" y="63" font-size="18" text-anchor="start" fill="#485260" font-weight="normal">598 epochs · GPS + Galileo · 10° mask · all finite outputs</text>
+  <rect x="32" y="83" width="18" height="12" fill="#65758a" />
+  <text x="59" y="95" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">Fixed estimators</text>
+  <rect x="250" y="83" width="18" height="12" fill="#007c78" />
+  <text x="277" y="95" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">Adaptive geometry-guarded LQLC</text>
+  <text x="32" y="135" font-size="18" text-anchor="start" fill="#18212b" font-weight="bold">Estimator</text>
+  <text x="262.0" y="135" font-size="18" text-anchor="start" fill="#18212b" font-weight="bold">Horizontal RMSE (m)</text>
+  <line x1="262.0" y1="151" x2="262.0" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="262.0" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">0</text>
+  <line x1="355.83333333333337" y1="151" x2="355.83333333333337" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="355.83333333333337" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">15</text>
+  <line x1="449.6666666666667" y1="151" x2="449.6666666666667" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="449.6666666666667" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">30</text>
+  <line x1="262.0" y1="423" x2="449.6666666666667" y2="423" stroke="#485260" stroke-width="1" />
+  <rect x="262.0" y="163" width="125.7521294683092" height="14" fill="#65758a" data-value="20.10247185106186" />
+  <text x="530.6666666666667" y="176" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">20.102</text>
+  <rect x="262.0" y="207" width="127.73565605947756" height="14" fill="#65758a" data-value="20.41955425462341" />
+  <text x="530.6666666666667" y="220" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">20.420</text>
+  <rect x="262.0" y="251" width="96.01407373149951" height="14" fill="#65758a" data-value="15.348608589404892" />
+  <text x="530.6666666666667" y="264" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">15.349</text>
+  <rect x="262.0" y="295" width="99.47590436406645" height="14" fill="#65758a" data-value="15.902009578625185" />
+  <text x="530.6666666666667" y="308" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">15.902</text>
+  <rect x="262.0" y="339" width="57.85534454930249" height="14" fill="#65758a" data-value="9.248634119781924" />
+  <text x="530.6666666666667" y="352" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">9.249</text>
+  <rect x="262.0" y="383" width="57.515573432235996" height="14" fill="#007c78" data-value="9.194319021138968" />
+  <text x="530.6666666666667" y="396" font-size="18" text-anchor="end" fill="#007c78" font-weight="normal">9.194</text>
+  <text x="554.6666666666667" y="135" font-size="18" text-anchor="start" fill="#18212b" font-weight="bold">Vertical RMSE (m)</text>
+  <line x1="554.6666666666667" y1="151" x2="554.6666666666667" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="554.6666666666667" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">0</text>
+  <line x1="648.5000000000001" y1="151" x2="648.5000000000001" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="648.5000000000001" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">25</text>
+  <line x1="742.3333333333335" y1="151" x2="742.3333333333335" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="742.3333333333335" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">50</text>
+  <line x1="554.6666666666667" y1="423" x2="742.3333333333335" y2="423" stroke="#485260" stroke-width="1" />
+  <rect x="554.6666666666667" y="163" width="176.05068175451387" height="14" fill="#65758a" data-value="46.90515499676212" />
+  <text x="823.3333333333334" y="176" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">46.905</text>
+  <rect x="554.6666666666667" y="207" width="177.97311105257464" height="14" fill="#65758a" data-value="47.41734752732894" />
+  <text x="823.3333333333334" y="220" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">47.417</text>
+  <rect x="554.6666666666667" y="251" width="84.20225201355188" height="14" fill="#65758a" data-value="22.433992543575098" />
+  <text x="823.3333333333334" y="264" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">22.434</text>
+  <rect x="554.6666666666667" y="295" width="89.58088486568882" height="14" fill="#65758a" data-value="23.86702083455297" />
+  <text x="823.3333333333334" y="308" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">23.867</text>
+  <rect x="554.6666666666667" y="339" width="76.01848162101551" height="14" fill="#65758a" data-value="20.253591906132016" />
+  <text x="823.3333333333334" y="352" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">20.254</text>
+  <rect x="554.6666666666667" y="383" width="69.87222090236996" height="14" fill="#007c78" data-value="18.61604464539164" />
+  <text x="823.3333333333334" y="396" font-size="18" text-anchor="end" fill="#007c78" font-weight="normal">18.616</text>
+  <text x="847.3333333333334" y="135" font-size="18" text-anchor="start" fill="#18212b" font-weight="bold">Convergence (%)</text>
+  <line x1="847.3333333333334" y1="151" x2="847.3333333333334" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="847.3333333333334" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">0</text>
+  <line x1="941.1666666666667" y1="151" x2="941.1666666666667" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="941.1666666666667" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">50</text>
+  <line x1="1035.0" y1="151" x2="1035.0" y2="423" stroke="#dce1e6" stroke-width="1" />
+  <text x="1035.0" y="446" font-size="18" text-anchor="middle" fill="#485260" font-weight="normal">100</text>
+  <line x1="847.3333333333334" y1="423" x2="1035.0" y2="423" stroke="#485260" stroke-width="1" />
+  <rect x="847.3333333333334" y="163" width="187.66666666666669" height="14" fill="#65758a" data-value="100.0" />
+  <text x="1116.0" y="176" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">100.000</text>
+  <rect x="847.3333333333334" y="207" width="187.66666666666669" height="14" fill="#65758a" data-value="100.0" />
+  <text x="1116.0" y="220" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">100.000</text>
+  <rect x="847.3333333333334" y="251" width="131.1783723522854" height="14" fill="#65758a" data-value="69.89966555183946" />
+  <text x="1116.0" y="264" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">69.900</text>
+  <rect x="847.3333333333334" y="295" width="141.5345596432553" height="14" fill="#65758a" data-value="75.41806020066889" />
+  <text x="1116.0" y="308" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">75.418</text>
+  <rect x="847.3333333333334" y="339" width="122.3913043478261" height="14" fill="#65758a" data-value="65.21739130434783" />
+  <text x="1116.0" y="352" font-size="18" text-anchor="end" fill="#65758a" font-weight="normal">65.217</text>
+  <rect x="847.3333333333334" y="383" width="187.66666666666669" height="14" fill="#007c78" data-value="100.0" />
+  <text x="1116.0" y="396" font-size="18" text-anchor="end" fill="#007c78" font-weight="normal">100.000</text>
+  <text x="32" y="176" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">LS</text>
+  <text x="32" y="220" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">WLS</text>
+  <text x="32" y="264" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">LQLC_s0.3</text>
+  <text x="32" y="308" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">LQLC_s1.0</text>
+  <text x="32" y="352" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">Huber_W</text>
+  <text x="32" y="396" font-size="18" text-anchor="start" fill="#18212b" font-weight="bold">Adaptive_GG_LQLC</text>
+  <text x="32" y="477" font-size="18" text-anchor="start" fill="#18212b" font-weight="normal">RMSE vs same-epoch S0 clean WLS: injection sensitivity; no surveyed ground truth.</text>
+  <text x="32" y="502" font-size="18" text-anchor="start" fill="#485260" font-weight="normal">Labels: 3 decimals; full precision embedded. Convergence denominator: all 598 epochs.</text>
+</svg>

@@ -1,0 +1,322 @@
+\section{Detailed Mathematical Derivations}\label{app:derivations}
+
+This appendix expands the defining equations in
+Section~\ref{sec:methodology}. The geometric-range sign convention and
+raw-residual LQLC normalization follow \texttt{LQLC\_derivation.md}, and
+prior-weighted expressions use the same $\sigma_i=\sigma_*q_i$ and
+$s=\sigma_*\tau$ convention as the methodology. All matrix identities
+below assume a fixed retained observation set and a full-column-rank
+linear design. A rank failure counts as a missing solution.
+
+\subsection{ECEF Linearized Pseudorange Jacobian, WLS and ENU Rotation}
+\label{app:linearization}
+
+\textbf{Step 1: differentiate the geometric range.}
+Let $\vect d_i=\vect p_i-\vect x$ and
+$R_i=(\vect d_i\trans\vect d_i)^{1/2}$. Moving the receiver towards a
+satellite shortens its predicted range, so the position derivative must
+point opposite to the receiver-to-satellite unit vector. The chain rule gives
+\begin{equation}
+ \frac{\partial R_i}{\partial x_j}
+ =\frac{1}{2R_i}\frac{\partial}{\partial x_j}
+       \sum_{k=1}^{3}(p_{ik}-x_k)^2
+ =-\frac{p_{ij}-x_j}{R_i},\qquad j=1,2,3.
+ \label{eq:app-range-derivative}
+\end{equation}
+The derivative with respect to a clock range is one for the observation's
+own constellation and zero for every other constellation. With
+corrections held fixed during one linearization,
+\begin{equation}
+ \mat H_i=\left[-\frac{\vect d_i\trans}{R_i},\
+       \mathbf{1}_{k(i)=\mathrm{GPS}},\
+       \mathbf{1}_{k(i)=\mathrm{GAL}}\right],\qquad
+ e_i(\vect\theta+\Delta\vect\theta)
+   \simeq e_i(\vect\theta)-\mat H_i\Delta\vect\theta.
+ \label{eq:app-residual-linearization}
+\end{equation}
+The residual derivative is $-\mat H_i$, since the residual is observation
+minus prediction. \texttt{cor\_pseudo} already has the satellite clock
+removed, so it adds no unknown to the state.
+
+This is the implemented approximate Jacobian. The Sagnac
+term alone, for example, has position derivative
+\begin{equation}
+ \nabla_{\vect x}S_i
+  =\frac{\omega_e}{c}[-y_i,\ x_i,\ 0]\trans.
+ \label{eq:app-sagnac-derivative}
+\end{equation}
+Here $x_i,y_i$ are satellite coordinates. A full correction
+Jacobian would also differentiate atmospheric terms. The current solver
+omits these derivatives while recomputing corrections, elevation and
+mask after each update, as documented in
+Section~\ref{sec:observation-model}, and it does not differentiate
+through the changing mask.
+
+\textbf{Step 2: derive the WLS update.}
+For fixed $\mat W_0=\diag(\sigma_i^{-2})$, minimize the local quadratic
+\begin{equation}
+ J_0(\Delta\vect\theta)
+ =\tfrac12(\vect e-\mat H\Delta\vect\theta)\trans
+       \mat W_0(\vect e-\mat H\Delta\vect\theta),\qquad
+ \nabla J_0=-\mat H\trans\mat W_0(\vect e-\mat H\Delta\vect\theta).
+ \label{eq:app-wls-gradient}
+\end{equation}
+Setting this gradient to zero gives
+\begin{equation}
+ \mat N_0\Delta\vect\theta=\mat H\trans\mat W_0\vect e,
+ \qquad \mat N_0=\mat H\trans\mat W_0\mat H.
+ \label{eq:app-wls-normal}
+\end{equation}
+Full column rank and positive retained weights make $\mat N_0$ positive
+definite. The code solves this system directly without inverting it.
+A common weight multiplier cancels from the update but stays in an
+unnormalized information inverse used for VDOP.
+
+\textbf{Step 3: rotate ECEF displacement into ENU.}
+At geodetic latitude $\phi$ and longitude $\lambda$, the local unit axes are
+\begin{align}
+ \vect a_E&=[-\sin\lambda,\ \cos\lambda,\ 0]\trans,\nonumber\\
+ \vect a_N&=[-\sin\phi\cos\lambda,\ -\sin\phi\sin\lambda,\ \cos\phi]\trans,\nonumber\\
+ \vect a_U&=[\cos\phi\cos\lambda,\ \cos\phi\sin\lambda,\ \sin\phi]\trans.
+ \label{eq:app-enu-axes}
+\end{align}
+Their pairwise dot products vanish and each has unit norm, so
+\begin{equation}
+ \mat R_{\mathrm{ENU}}=
+ \begin{bmatrix}\vect a_E\trans\\\vect a_N\trans\\\vect a_U\trans\end{bmatrix},
+ \quad \mat R_{\mathrm{ENU}}\mat R_{\mathrm{ENU}}\trans=\mat I_3,
+ \quad \Delta\vect x_{\mathrm{ENU}}=\mat R_{\mathrm{ENU}}\Delta\vect x.
+ \label{eq:app-enu-rotation}
+\end{equation}
+For a satellite direction, this rotation gives local components $E,N,U$,
+with elevation $\operatorname{atan2}(U,\sqrt{E^2+N^2})$ and azimuth
+$\operatorname{atan2}(E,N)$. Its height coefficient is $-\sin E_i$,
+where $E_i$ now denotes satellite elevation. Similar elevations make
+this column resemble a constellation clock column, which is why
+angular diversity matters for height.
+
+For $K$ clock ranges, extend the rotation with the identity on clocks:
+\begin{equation}
+ \mat T=\begin{bmatrix}\mat R_{\mathrm{ENU}}&\mat 0\\
+                         \mat 0&\mat I_K\end{bmatrix},\qquad
+ \mat H_{\mathrm{ENU}}=\mat H\mat T\trans,\qquad
+ \mat Q_{\mathrm{ENU}}=\mat T\mat Q\mat T\trans.
+ \label{eq:app-enu-information}
+\end{equation}
+Here $\mat Q=(\mat H\trans\mat W\mat H)^{-1}$ is the complete
+position-and-clock information inverse. Rotating its position block
+keeps the effect of the clock nuisance parameters, whereas inverting only
+the three position columns would assume known clocks and overstate
+available information.
+
+\subsection{LQLC Derivatives, Taylor Expansion and Comparison with Huber}
+\label{app:lqlc}
+
+\textbf{Step 1: differentiate the raw-residual loss.}
+For $s>0$ and $u=e/(2s)$, the loss in \texttt{LQLC\_derivation.md} gives
+\begin{align}
+ \varrho(e;s)&=4s^2\log\cosh u,\nonumber\\
+ \psi(e;s)=\frac{\partial\varrho}{\partial e}
+    &=4s^2\frac{\sinh u}{\cosh u}\frac{1}{2s}
+      =2s\tanh u,\nonumber\\
+ \frac{\partial^2\varrho}{\partial e^2}
+    &=2s\frac{1}{2s}(1-\tanh^2 u)
+      =\operatorname{sech}^2u>0.
+ \label{eq:app-lqlc-derivatives}
+\end{align}
+The loss is therefore smooth and strictly convex for every finite residual.
+Its score approaches $\pm2s$ in the tails, so it is bounded but does not
+redescend. Global convexity for nonlinear SPP needs separate treatment.
+
+\textbf{Step 2: derive the IRLS weights and normalization.}
+Writing $\psi(e;s)=w(e;s)e$ gives
+\begin{equation}
+ w(e;s)=\frac{\tanh(e/(2s))}{e/(2s)},\qquad
+ \lim_{e\to0}w(e;s)=1.
+ \label{eq:app-lqlc-weight}
+\end{equation}
+The ratio is even, so using $|e|/(2s)$ as the code does is equivalent.
+For the unweighted archive solver, $W_{ii}=m_iw(e_i;s)$, where $m_i$ is
+the elevation mask. Dropping the common factor $4s^2$ from the cost
+changes no minimizer at fixed common scale. Satellite-dependent factors
+cannot be dropped the same way.
+
+For the prototype, substitute $r_i=e_i/\sigma_i$ into the common
+normalized loss $\varrho(r_i;\tau)$. Holding priors and scale fixed,
+\begin{equation}
+ \nabla_{\vect\theta}\sum_i\varrho(r_i;\tau)
+ =-\sum_i\mat H_i\trans\frac{\psi(r_i;\tau)}{\sigma_i}
+ =-\mat H\trans\mat W\vect e,\qquad
+ W_{ii}=\sigma_i^{-2}w(r_i;\tau).
+ \label{eq:app-standardized-score}
+\end{equation}
+Since $s=\sigma_*\tau$ and $\sigma_i=\sigma_*q_i$, the weight argument
+is $e_i/(2sq_i)$. Multiplying all weights by $\sigma_*^2$ yields the
+code's $q_i^{-2}w(e_i;sq_i)$. Replacing the new residual by
+$\vect e-\mat H\Delta\vect\theta$ and freezing the current weights
+recovers Equation~\eqref{eq:method-irls}.
+
+The exact Hessian of this fixed linearized standardized objective is
+\begin{equation}
+ \nabla^2J=\mat H\trans\diag\!\left[
+   \sigma_i^{-2}\operatorname{sech}^2\!\left(\frac{r_i}{2\tau}\right)
+   \right]\mat H.
+ \label{eq:app-lqlc-hessian}
+\end{equation}
+These curvature weights differ from IRLS weights. The prototype's
+$10^{-5}$ curvature floor and backtracking accelerate its inner solve;
+its final VDOP uses the IRLS weights and ignores this numerical floor. Priors,
+corrections, masks and the selected scale change across outer iterations,
+so the frozen-linearization Hessian is not the full nonlinear Hessian.
+
+\textbf{Step 3: expand around zero and in the tails.}
+Using $\log\cosh u=u^2/2-u^4/12+u^6/45+O(u^8)$ yields
+\begin{align}
+ \varrho(e;s)&=\tfrac12e^2-\frac{e^4}{48s^2}
+                   +\frac{e^6}{720s^4}+O(e^8/s^6),\nonumber\\
+ \psi(e;s)&=e-\frac{e^3}{12s^2}+\frac{e^5}{120s^4}+O(e^7/s^6),\nonumber\\
+ w(e;s)&=1-\frac{e^2}{12s^2}+\frac{e^4}{120s^4}+O(e^6/s^6).
+ \label{eq:app-lqlc-taylor}
+\end{align}
+For large absolute residual,
+\begin{equation}
+ \log\cosh u=|u|-\log2+\log(1+\exp(-2|u|)),\qquad
+ \varrho(e;s)=2s|e|-4s^2\log2+O(s^2\exp(-|e|/s)).
+ \label{eq:app-lqlc-tail}
+\end{equation}
+The centre therefore agrees with LS to second order, while the tails
+have linear growth. At fixed residual, $s\to\infty$ gives the exact WLS
+limit, which is what the prototype's clean branch returns.
+
+\textbf{Step 4: compare with Huber on standardized residuals.}
+For threshold $k>0$,
+\begin{align}
+ \varrho_H(r;k)&=
+ \begin{cases}\tfrac12r^2,&|r|\leq k,\\
+ k|r|-\tfrac12k^2,&|r|>k,\end{cases}\nonumber\\
+ \psi_H(r;k)&=\begin{cases}r,&|r|\leq k,\\
+ k\operatorname{sign}(r),&|r|>k,\end{cases}\qquad
+ \psi_H'(r;k)=\begin{cases}1,&|r|<k,\\0,&|r|>k.\end{cases}
+ \label{eq:app-huber-derivatives}
+\end{align}
+Huber is $C^1$ but has no classical second derivative at $r=\pm k$.
+Its weight is $\min(1,k/|r|)$ with limit one at zero. LQLC is
+$C^\infty$ and approaches its tail score continuously; both retain
+nonzero asymptotic score. Setting $k=2\tau$ matches their limiting
+score magnitudes for an analytic comparison. The benchmark uses the
+Huber threshold 1.345, so the matched-tail setting applies to this
+comparison only.
+
+\subsection{Weighted Hat Matrix, Leverage and Post-Fit Residual Masking}
+\label{app:leverage}
+
+\textbf{Step 1: whiten the fixed-weight linear model.}
+For positive fixed $\mat W$, define $\mat A=\mat W^{1/2}\mat H$,
+$\vect v=\mat W^{1/2}\vect e$ and
+$\mat Q=(\mat H\trans\mat W\mat H)^{-1}$. The fitted whitened
+observation increment is
+\begin{equation}
+ \widehat{\vect v}=\mat A\mat Q\mat A\trans\vect v=\mat P\vect v,
+ \qquad \mat P=\mat A(\mat A\trans\mat A)^{-1}\mat A\trans.
+ \label{eq:app-hat-matrix}
+\end{equation}
+Symmetry follows from symmetry of $\mat Q$. Multiplying $\mat P$ by
+itself and cancelling $\mat A\trans\mat A$ proves
+$\mat P^2=\mat P$, so its eigenvalues are zero or one. If
+$\vect g_i=\mat H_i\trans$, the diagonal leverage is
+\begin{equation}
+ h_{ii}=P_{ii}=w_i\vect g_i\trans\mat Q\vect g_i,
+ \qquad 0\leq h_{ii}\leq1,\qquad
+ \sum_i h_{ii}=\operatorname{tr}(\mat P)=p.
+ \label{eq:app-leverage}
+\end{equation}
+This $h_{ii}$ is the $\ell_i$ of Equation~\eqref{eq:lit-leverage}, a
+diagonal entry of $\mat P$ and unrelated to the range-design matrix
+$\mat H$. Nine observations
+and five unknowns leave only $m-p=4$ residual degrees of freedom.
+
+\textbf{Step 2: derive standardized post-fit residual variance.}
+For the correctly specified local WLS model with independent errors of
+covariance $\mat W_0^{-1}$, whitened noise has covariance $\mat I$.
+The post-fit whitened residual is $\vect r_{\mathrm{post}}=(\mat I-\mat P)\vect v$,
+so symmetry and idempotence give
+\begin{equation}
+ \operatorname{Cov}(\vect r_{\mathrm{post}})
+  =(\mat I-\mat P)^2=\mat I-\mat P,\qquad
+ z_i=\frac{e_{i,\mathrm{post}}}{\sigma_i\sqrt{1-h_{ii}}},\quad h_{ii}<1.
+ \label{eq:app-residual-variance}
+\end{equation}
+This motivates leverage normalization and shows its instability
+near unit leverage. The formula is exact only for the fixed-weight
+unbiased model, and the verified
+gate uses $|e_i|/\sigma_i$ without this correction.
+
+\textbf{Step 3: propagate a single range bias.}
+At fixed design and weights, a bias $b_i$ on row $i$ gives
+\begin{equation}
+ \Delta\vect\theta_b=\mat Q\vect g_iw_ib_i,\qquad
+ \Delta e_{i,\mathrm{post}}=(1-h_{ii})b_i.
+ \label{eq:app-bias-masking}
+\end{equation}
+For WLS, dividing the latter by $\sigma_i$ gives its whitened response.
+A biased high-leverage row can therefore shift the state while keeping a
+small post-fit residual, which is the masking effect.
+
+\subsection{Weighted VDOP and the Sensitivity to Removing Information}
+\label{app:vdop}
+
+\textbf{Step 1: extract vertical information with clocks retained.}
+Extend the ECEF up vector by clock zeros,
+$\vect a=[\vect a_U\trans,0,\ldots,0]\trans$. Then
+\begin{equation}
+ V=\vect a\trans\mat Q\vect a=Q_{\mathrm{ENU},UU},\qquad
+ D_V=\frac{\sqrt V}{\sigma_*}.
+ \label{eq:app-weighted-vdop}
+\end{equation}
+Physical inverse-variance weights give $V$ in square metres. The code
+uses dimensionless relative weights $\sigma_*^2\mat W$ and therefore
+computes $D_V$ directly. The fixed reference normalization must be the
+same for WLS and robust candidates. With residual-dependent weighting,
+$V$ serves as an information diagnostic.
+
+\textbf{Step 2: differentiate with respect to one information weight.}
+For $\mat N=\sum_iw_i\vect g_i\vect g_i\trans$ and $\mat N\mat Q=\mat I$,
+differentiation gives $d\mat Q=-\mat Q(d\mat N)\mat Q$. Holding the
+geometry, up direction and all other weights fixed,
+\begin{equation}
+ \frac{\partial V}{\partial w_i}
+ =-(\vect a\trans\mat Q\vect g_i)^2,\qquad
+ \frac{\partial D_V}{\partial w_i}
+ =-\frac{(\vect a\trans\mat Q\vect g_i)^2}{2\sigma_*^2D_V}.
+ \label{eq:app-vdop-sensitivity}
+\end{equation}
+Down-weighting cannot improve this frozen-geometry information measure.
+The size of the penalty follows the observation's coupling to height as
+well as its residual magnitude.
+
+\textbf{Step 3: obtain the finite attenuation relation.}
+Reduce one weight by $\delta w>0$, so
+$\mat N'=\mat N-\delta w\vect g_i\vect g_i\trans$. The rank-one
+inverse identity gives
+\begin{equation}
+ \mat Q'=\mat Q+
+  \frac{\delta w\mat Q\vect g_i\vect g_i\trans\mat Q}
+       {1-\delta w\vect g_i\trans\mat Q\vect g_i},\qquad
+ \delta w\vect g_i\trans\mat Q\vect g_i<1.
+ \label{eq:app-rank-one-inverse}
+\end{equation}
+The condition preserves positive definiteness. For fractional attenuation
+$\delta w=\beta w_i$, $0<\beta\leq1$, leverage makes the consequence explicit:
+\begin{equation}
+ D_V'^2-D_V^2
+ =\frac{\beta w_i(\vect a\trans\mat Q\vect g_i)^2}
+        {\sigma_*^2(1-\beta h_{ii})}\geq0.
+ \label{eq:app-leverage-vdop}
+\end{equation}
+Complete removal of a unit-leverage row makes the inverse undefined.
+Even before that point, the denominator can amplify vertical-information
+loss. This is the weighted ECEF form of
+Equation~\eqref{eq:lit-geometry-loss}, with the ENU up selector replaced
+by its rotated ECEF equivalent, and it gives the guard's rationale. Actual
+candidates are relinearized at their own solutions, so their accepted
+ratio is recomputed instead of read from this fixed-design identity.

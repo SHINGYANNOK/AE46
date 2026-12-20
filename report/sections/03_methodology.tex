@@ -1,0 +1,440 @@
+\section{Methodology}\label{sec:methodology}
+
+The method treats nominal measurement quality, residual robustness and
+geometric information as three separate ingredients. An elevation prior
+represents predictable noise, LQLC limits the score of an inconsistent
+range, and a VDOP check controls how much vertical information the robust
+fit may lose relative to WLS. The verified implementation is a snapshot
+estimator with a discrete scale selector, and the proposed extensions are
+marked as such where they appear.
+
+\subsection{Observation Model and Weighted Least Squares}
+\label{sec:observation-model}
+
+For the GPS--Galileo prototype, the unknown state is
+\begin{equation}
+ \vect{\theta}=[x,\ y,\ z,\ c\,\delta t_{\mathrm{GPS}},\
+ c\,\delta t_{\mathrm{GAL}}]\trans
+ =[\vect{x}\trans,b_{\mathrm{GPS}},b_{\mathrm{GAL}}]\trans.
+ \label{eq:method-state}
+\end{equation}
+Coordinates are Earth-centred, Earth-fixed (ECEF); both receiver clock
+terms are expressed as range in metres. The separate clock columns absorb
+constellation-dependent timing offsets. The archived multi-constellation solver extends this state
+with a clock column for each system present.
+
+Let $P_i$ denote raw code pseudorange and $\delta t_i$ satellite clock
+error. The input field \texttt{cor\_pseudo} is the satellite-clock-corrected
+observation $\widetilde P_i=P_i+c\,\delta t_i$, so the clock correction is
+applied only once. Consistent with Equation~\eqref{eq:lit-pseudorange},
+\begin{align}
+ \widetilde P_i&=R_i(\vect{x})+b_{k(i)}+S_i+T_i+I_i+\eta_i,
+ &R_i(\vect{x})&=\norm{\vect{p}_i-\vect{x}},\label{eq:method-range}\\
+ S_i&=\frac{\omega_e}{c}(x_i y-y_i x).
+ \label{eq:method-sagnac}
+\end{align}
+Here $\vect{p}_i=(x_i,y_i,z_i)\trans$ is the supplied satellite position;
+$k(i)$ identifies its constellation; and $\eta_i$ includes receiver noise,
+NLOS, multipath and remaining modelling error. $S_i$ accounts for Earth
+rotation during propagation. $T_i$ uses the implemented Saastamoinen
+hydrostatic/wet delay model, and $I_i$ uses Klobuchar with the default
+coefficients retained in the project code. GPS L1 and Galileo E1 have the
+same frequency, so their frequency-scaling factors coincide. This
+correction pipeline follows \texttt{LQLC\_derivation.md} and the prototype,
+with the standard physical interpretation in
+\citet{misra2011gps,kaplan2017understanding}. The default atmospheric models
+leave residual error, and robust weighting cannot remove that systematic
+bias.
+
+At iteration $j$, define $e_i=\widetilde P_i-\widehat P_i(\vect{\theta}^{(j)})$.
+The code calls this residual $y_i$. For a small state increment,
+\begin{equation}
+ e_i(\vect{\theta}^{(j)}+\Delta\vect{\theta})
+ \simeq e_i-\mat{H}_i\Delta\vect{\theta},\qquad
+ \mat{H}_i=\left[-\frac{(\vect{p}_i-\vect{x})\trans}{R_i},\
+ \mathbf{1}_{k(i)=\mathrm{GPS}},\ \mathbf{1}_{k(i)=\mathrm{GAL}}\right].
+ \label{eq:method-jacobian}
+\end{equation}
+The first three entries are the negative line-of-sight unit vector.
+Corrections, elevation, azimuth and the elevation mask are recomputed at
+each iteration. As implemented, $\mat H$ differentiates the geometric range
+and clocks and omits the derivatives of the atmospheric and Sagnac terms,
+so it is an approximate Jacobian. Corrections and masking are
+disabled for the initial Earth-centre bootstrap until a plausible receiver
+position is available.
+
+The prototype retains observations above $10^\circ$. To connect the
+physical-standard-deviation notation of Section~\ref{sec:lit-wls} with the
+code's dimensionless \texttt{sigma\_i}, define
+\begin{equation}
+ q_i=F_{k(i)}\sqrt{\frac{1+1/\sin E_i^*}{2}},\qquad
+ E_i^*=\max(E_i,5^\circ),\qquad
+ \sigma_i=\sigma_*q_i,\quad \sigma_*=1\ \mathrm{m}.
+ \label{eq:method-prior}
+\end{equation}
+The reference $\sigma_*$ is a unit convention for the code's dimensionless
+weights. GPS and Galileo both use $F_k=1$, exactly matching
+\texttt{spp\_noise.py:sigma\_rel}. The implemented law contains
+$1/\sin E_i$, and the illustrative models in
+Equation~\eqref{eq:lit-prior} (with $1/\sin^2 E_i$) are not used in the
+experiment.
+Let $r_i=e_i/\sigma_i$ and $\mat W_0=\diag(\sigma_i^{-2})$. Then
+\begin{equation}
+ (\mat H\trans\mat W_0\mat H)\Delta\vect\theta
+ =\mat H\trans\mat W_0\vect e,\qquad
+ \vect\theta^{(j+1)}=\vect\theta^{(j)}+\Delta\vect\theta.
+ \label{eq:method-wls}
+\end{equation}
+The code solves this linear system directly without forming an inverse.
+Multiplying by the common $\sigma_*^2$ gives the numeric code weights
+$q_i^{-2}$ and leaves the position update unchanged. Appendix~\ref{app:linearization}
+provides the range-Jacobian, WLS and local ENU derivations.
+
+Carrier-to-noise-density ratio ($C/N_0$) is a possible additional prior
+predictor, as reviewed by \citet{groves2013height}. The verified prototype
+uses elevation and constellation only, with no $C/N_0$ weighting or
+signal-strength rejection. A calibrated $C/N_0$ term will be evaluated as
+an extension on held-out data.
+
+\subsection{LQLC M-Estimator and IRLS}
+\label{sec:method-lqlc}
+
+LQLC retains a quadratic centre while reducing the growth of the loss for
+large residuals. With standardized residual $r$ and a fixed common
+normalized scale $\tau>0$, the loss, score and IRLS weight are
+\begin{align}
+ \varrho(r;\tau)&=4\tau^2\log\cosh\!\left(\frac{r}{2\tau}\right),
+ &\psi(r;\tau)&=2\tau\tanh\!\left(\frac{r}{2\tau}\right),
+ \label{eq:method-loss}\\
+ w(r;\tau)&=\frac{\psi(r;\tau)}{r}
+ =\frac{\tanh u}{u},\quad u=\frac{r}{2\tau},
+ &w(0;\tau)&=1.\label{eq:method-weight}
+\end{align}
+The equivalent raw-residual loss in \texttt{LQLC\_derivation.md} is
+\[
+ \varrho(e;s)=4s^2\log\cosh\!\left(\frac{e}{2s}\right),\qquad
+ \psi(e;s)=2s\tanh\!\left(\frac{e}{2s}\right).
+\]
+For prior-weighted LQLC, $s=\sigma_*\tau$ is the
+common scale multiplier in metres and satellite $i$ has effective scale
+$sq_i=\tau\sigma_i$. The code's \texttt{scale} values in metres and
+Section~\ref{sec:lit-lqlc}'s dimensionless $\tau$ therefore share the same
+numerical values under the stated unit convention.
+
+At a fixed linearization with priors held fixed, minimizing
+$\sum_i\varrho(r_i;\tau)$ gives the score equation
+$\mat H\trans\mat W\vect e=0$, where
+\begin{equation}
+ W_{ii}=\sigma_i^{-2}w(r_i;\tau),\qquad
+ (\mat H\trans\mat W\mat H)\Delta\vect\theta
+ =\mat H\trans\mat W\vect e.
+ \label{eq:method-irls}
+\end{equation}
+Holding these weights fixed for one update and recomputing them from the
+next residuals yields IRLS. The unweighted fixed-$s$ baselines instead
+use $W_{ii}=w(e_i;s)$ without an elevation prior, a difference that matters
+when reproducing the benchmark comparisons.
+
+For $\abs{r}\ll2\tau$, $\varrho\simeq r^2/2$ and $w\simeq1$; in the
+tails $\varrho$ grows approximately as $2\tau\abs r$ and
+$w\sim2\tau/\abs r$. The scale sets where the loss changes from quadratic
+to linear.
+For fixed positive scale,
+\begin{equation}
+ \frac{\partial\psi}{\partial r}
+ =\operatorname{sech}^2\!\left(\frac{r}{2\tau}\right)>0.
+ \label{eq:method-curvature}
+\end{equation}
+The loss is $C^\infty$ and strictly convex in a finite residual, giving a
+strictly convex state objective for a fixed full-rank linear design and
+positive priors. Huber's loss is convex and $C^1$, with a second-derivative
+change at its threshold \citep{huber1964robust,huber2009robust}. Nonlinear
+SPP stays non-convex globally despite the smooth LQLC curvature, and that
+curvature tends towards zero for extreme residuals. The score is bounded but
+does not redescend to zero, so a strongly biased observation keeps some
+influence \citep{li2026logistic}. Scale and geometry therefore have to be
+assessed together. The full first and second derivatives,
+Taylor expansion and comparison with Huber appear in
+Appendix~\ref{app:lqlc}.
+
+\subsection{Proposed Truth-Free Geometry-Guarded Adaptive LQLC Algorithm}
+\label{sec:method-adaptive}
+
+The verified algorithm is implemented in
+\texttt{experiments/topic1\_adaptive\_lqlc.py:adaptive\_epoch}. It uses the
+same epoch's WLS fit to detect inconsistency, then tries increasingly
+relaxed scales until a converged fit satisfies the geometry constraint.
+Neither reference coordinates nor the identity of injected satellites
+enters this decision.
+
+Let $\vect\theta_0$ denote the converged WLS baseline for the current
+observations, including any injected biases. Compute
+\begin{equation}
+ z_{\max}=\max_i\abs{r_{i,0}},\qquad z_{\mathrm{th}}=6.
+ \label{eq:method-gate}
+\end{equation}
+The code evaluates $\abs{e_i}/q_i$ in metres and compares it numerically
+with 6; dividing by $\sigma_*=1$~m gives the dimensionless expression
+above. No leverage correction or epochwise MAD normalization is applied,
+so the gate is a fixed empirical consistency rule.
+
+Vertical information is computed from the complete normal matrix,
+including both clock columns. For weights $\mat W$, define
+\begin{equation}
+ \mat Q=(\mat H\trans\mat W\mat H)^{-1},\qquad
+ \vect a_U=[\cos\phi\cos\lambda,\ \cos\phi\sin\lambda,\ \sin\phi,\ 0,\ 0]\trans,
+ \qquad D_V=\frac{\sqrt{\vect a_U\trans\mat Q\vect a_U}}{\sigma_*}.
+ \label{eq:method-vdop}
+\end{equation}
+Latitude $\phi$ and longitude $\lambda$ are evaluated at the fitted
+position. This reproduces \texttt{vdop}: using the code's relative
+weights gives $D_V$ directly. No normalization by mean weight, sum of
+weights or fitted residual variance is applied, because multiplying
+all weights by a small constant could otherwise conceal an information loss.
+Each candidate's geometry and local up vector are recomputed at its own
+solution. Let $D_{V,0}$ be the baseline WLS value; the acceptance rule is
+\begin{equation}
+ \frac{D_{V,\mathrm{eff}}}{D_{V,0}}
+ =\frac{\VDOP_{\mathrm{eff}}}{\VDOP_0}
+ \leq\Gamma=\tau_{\mathrm{VDOP}}=3.
+ \label{eq:method-guard}
+\end{equation}
+Here $\Gamma$ is the cap in Equation~\eqref{eq:lit-guard};
+$\tau_{\mathrm{VDOP}}$ is an alternative label for the same cap, distinct
+from the loss scale $\tau$. Weighted VDOP is an information proxy under
+fixed weights.
+Appendices~\ref{app:leverage} and~\ref{app:vdop} derive the
+weighted leverage and vertical-information sensitivity underlying this guard.
+
+\begin{figure}[htbp]
+ \centering
+ \setlength{\fboxsep}{8pt}
+ \fbox{\begin{minipage}{0.91\textwidth}
+  \textbf{Geometry-Guarded Adaptive LQLC: verified epoch procedure}
+  \begin{enumerate}
+   \item Solve WLS with the current epoch's corrections, mask and priors.
+    If the fit is missing or nonconverged, return that status.
+   \item Compute $z_{\max}$ and $D_{V,0}$ from this fit.
+    If $z_{\max}\leq6$, return WLS, the exact $s=\infty$ LQLC limit.
+   \item Otherwise, try $s\in(0.5,1.0,1.5,2.5,5.0,10.0)$~m in order.
+    Start every candidate from the same WLS state and use
+    $W_{ii}=q_i^{-2}w(e_i;sq_i)$.
+   \item Accept the first candidate that exists, converges and satisfies
+    $D_{V,\mathrm{eff}}/D_{V,0}\leq3$.
+   \item If no candidate passes, return the original WLS fit. Record the
+    selected scale, residual gate, convergence and weighted VDOP.
+  \end{enumerate}
+ \end{minipage}}
+ \caption{Truth-free scale selection. Scale inflation occurs across a
+ fixed candidate list; the verified selector is discrete.}
+ \label{fig:adaptive-procedure}
+\end{figure}
+
+Each inner solve permits at most 60 iterations and requires more retained
+observations than unknowns ($m>p$, with $p=5$ here). Singular systems or
+failed line searches return a missing fit. The position-step convergence
+criterion is $\norm{\Delta\vect x}<10^{-3}$~m; it does not separately test
+clock increments. The weighted LQLC implementation accelerates the same
+score equation by damped Newton steps. Its curvature weights are
+$q_i^{-2}\max\{\operatorname{sech}^2(e_i/(2sq_i)),10^{-5}\}$;
+backtracking halves the step, allowing up to 30 trials on the current
+linearized log-cosh objective. Before declaring convergence it also
+requires the ordinary, undamped IRLS position step to meet the same
+millimetre tolerance. Final VDOP always uses the IRLS weights, never the
+Newton curvature floor, which exists only for numerical stability.
+Fixed-scale LQLC and Huber use ordinary IRLS with LS and WLS seeds,
+respectively.
+
+Forming the normal matrix costs $O(mp^2)$, solving it costs $O(p^3)$, and
+weight evaluation costs $O(m)$. Since $m>p$ and the backtracking limit is
+fixed, the per-iteration order is $O(mp^2)$. An epoch includes WLS plus
+up to six candidate solves, and total cost also depends on their iteration
+counts. \texttt{STATUS.md} records approximately 0.132~ms/epoch for S0,
+including WLS initialization. That timing is machine-dependent and comes
+from the clean branch, so contaminated data may run slower.
+
+\textbf{Planned scale and continuous-guard extensions.}
+An epochwise robust scale $\widehat s$ is not computed in the verified
+selector. A Semester~2 comparison can estimate it from WLS
+prior-normalized residuals. For a centred logistic population, two
+candidate calibrations are
+\begin{equation}
+ \widehat s_{\mathrm{MAD}}=\sigma_*\frac{
+  \operatorname{median}_i\abs{r_{i,0}-\operatorname{median}_j r_{j,0}}}{\log3},
+ \qquad
+ \widehat s_{\mathrm{IQR}}=\sigma_*\frac{Q_{3/4}(r_0)-Q_{1/4}(r_0)}{2\log3}.
+ \label{eq:method-planned-scale}
+\end{equation}
+These are logistic scale estimates, calibrated differently from the
+Gaussian-standard-deviation form in Equation~\eqref{eq:lit-mad}, and their
+small-sample reliability on fitted, correlated residuals still has to be
+tested. A continuous alternative
+would increase $s$ or use
+$W_{ii}=q_i^{-2}\max\{w(e_i;sq_i),\alpha\}$, $\alpha\in[0,1]$,
+seeking the least relaxation that satisfies the VDOP cap after refitting.
+The present results use neither MAD/IQR estimation nor this continuous
+floor. Both are Semester~2 alternatives to compare against the
+candidate-list baseline.
+
+\subsection{Experimental Datasets and Verification Protocol}
+\label{sec:method-data}
+
+Table~\ref{tab:datasets} defines the evidence populations. The archives
+keep their original settings, and their constellation selections differ
+from the GPS--Galileo-only prototype, so an archive-to-prototype
+comparison illustrates a mechanism without serving as a controlled
+estimator ablation.
+
+\begin{table}[p]
+ \centering
+ \setlength{\tabcolsep}{4pt}
+ \caption{Datasets and permissible interpretations. Epoch counts describe
+ the stated evaluation population; no truth is transferred between sites.}
+ \label{tab:datasets}
+ \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.7cm}>{\raggedright\arraybackslash}p{2.2cm}YY@{}}
+  \toprule
+  Dataset / archive & Site and epochs & Conditions and selection & Reference and valid metric \\
+  \midrule
+  \texttt{run12\_}\newline\texttt{Corection\_diff}
+   & To Kwa Wan; 6,693
+   & Full-correction LS/LQLC pair; all outputs; 100\% convergence.
+   & Surveyed $(22.313095^\circ,114.19142326^\circ,3.0\ \mathrm{m})$;
+     horizontal/vertical RMS accuracy. \\
+  \texttt{run14\_}\newline\texttt{Sweep\_s\_m\_TST}
+   & Tsim Sha Tsui; 3,861
+   & $10^\circ$ mask; $s=1$~m headline pair uses 3,846 common-converged
+     epochs. All-output results also retained.
+   & No surveyed truth; scatter about each selected solution mean. \\
+  \texttt{run20}
+   & Tsim Sha Tsui; 3,861
+   & Elevation/constellation-prior study; all outputs, including
+     nonconverged finite fixes.
+   & No surveyed truth; horizontal RMS scatter and vertical population
+     standard deviation. \\
+  \texttt{run28}
+   & Sai Sha; 598
+   & Clean open sky; fixed $s=0.3$~m; all-output and converged-only
+     selections reported separately.
+   & No surveyed truth; scatter. Legacy accuracy columns excluded. \\
+  \texttt{data\_saisa.csv}
+   & Sai Sha; 598 per scenario
+   & GPS + Galileo, $10^\circ$ mask; S0--S3; six estimators on identical
+     scenario observations.
+   & S0: own-mean scatter. S1--S3: same-epoch clean S0 WLS for sensitivity,
+     not absolute accuracy. \\
+  \bottomrule
+ \end{tabularx}
+\end{table}
+
+The benchmark estimators are LS, elevation-prior WLS, unweighted fixed
+LQLC at $s=0.3$ and $1.0$~m, prior-weighted Huber and Adaptive GG LQLC.
+The Huber baseline uses the implemented threshold $1.345q_i$~m and
+$W_{ii}=q_i^{-2}\min(1,1.345q_i/\abs{e_i})$ with its continuous limit
+at zero. This fixed tuning may not be optimal for every scenario. The
+adaptive prototype shares the WLS seed and prior, so its scale selector
+can be evaluated directly against that baseline.
+
+\begin{table}[htbp]
+ \centering
+ \caption{Deterministic controlled contamination on \texttt{data\_saisa.csv}.
+ Positive offsets are added to satellite-clock-corrected pseudoranges.}
+ \label{tab:injections}
+ \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{1.5cm}>{\raggedright\arraybackslash}p{3.2cm}Y@{}}
+  \toprule
+  Scenario & Added range bias & Satellite selection and purpose \\
+  \midrule
+  S0 & None & Original observations; tests preservation of clean WLS behaviour. \\
+  S1 & One satellite: $+20$~m & First selected row is epoch number modulo
+   the GPS--Galileo row count, before masking; moderate contamination. \\
+  S2 & One satellite: $+50$~m & Same rotation as S1; severe single-range NLOS sensitivity. \\
+  S3 & Two satellites: $+25$ and $+40$~m & First row follows the same
+   rotation; second is the next cyclic eligible row, retaining at least
+   one uninjected row in each constellation. Tests multiple biases. \\
+  \bottomrule
+ \end{tabularx}
+\end{table}
+
+Original CSV row order is preserved. Row selection ignores elevation and
+residual magnitude, so an injected row below the current mask has no direct
+influence on that solve. Only the benchmark generator knows the injection
+identities. These scenarios isolate responses to known range perturbations
+and leave out the temporal and spatial structure of real urban
+propagation.
+
+For each selected output population, the ECEF solution mean defines the
+local ENU axes. Let $(E_t,N_t,U_t)$ denote displacement in these axes from
+the selected population's own mean. Scatter metrics are
+\begin{equation}
+ h_{\mathrm{spread}}=\sqrt{\frac1N\sum_t(E_t^2+N_t^2)},\qquad
+ v_{\mathrm{spread}}=\sqrt{\frac1N\sum_t(U_t-\overline U)^2}.
+ \label{eq:method-scatter}
+\end{equation}
+An offset shared by every solution is invisible to them. For surveyed
+accuracy, displacement references To Kwa Wan's surveyed ECEF
+coordinate while keeping axes at the solution mean. Horizontal RMS
+and vertical RMS then include bias. For injection sensitivity, displacement
+references the same epoch's clean S0 WLS fit, using ENU axes at the
+scenario estimator's mean:
+\begin{equation}
+ h_{\mathrm{RMSE}}=\sqrt{\frac1{N_p}\sum_t(\Delta E_t^2+\Delta N_t^2)},
+ \qquad
+ v_{\mathrm{RMSE}}=\sqrt{\frac1{N_p}\sum_t\Delta U_t^2}.
+ \label{eq:method-sensitivity}
+\end{equation}
+Here $N_p$ counts available estimator/reference pairs. Clean WLS is itself
+an imperfect estimate, so these quantities measure sensitivity to the
+injection.
+
+Finite nonconverged solutions enter the all-output error and scatter
+metrics. Prototype convergence uses all 598 input epochs as denominator;
+missing fits are counted explicitly. The archive verifier can only assess
+stored outputs, so its convergence denominator is the stored population.
+Pairwise common-converged comparisons join epoch identifiers and recenter
+each member separately. Horizontal 95th percentiles use linear
+interpolation at index $0.95(N-1)$. The maximum jump is the largest
+three-dimensional displacement between consecutive available epoch
+pairs. Reported prototype VDOP ratios average epochwise ratios to
+same-scenario WLS, not clean S0 WLS.
+
+Appendix~\ref{app:reproducibility} maps the codebase and provides the exact
+reproduction commands. The verification protocol uses pure Python
+standard-library tools:
+\begin{enumerate}
+ \item Run \texttt{python3 -S verification/verify\_runs.py}. Independent
+  recomputation checks 486 archived metrics across 39 configurations;
+  dimensional differences must be below $10^{-4}$~m, other scalar
+  differences below $10^{-10}$, and epoch counts exact. The observed
+  maximum dimensional difference is $3.73\times10^{-9}$~m.
+ \item Run \texttt{python3 -S -m unittest} with
+  \path{verification/test_verify_runs.py} and
+  \path{experiments/test_topic1_adaptive_lqlc.py}.
+  All 22 tests pass: 13 cover archive verification and metric/coordinate
+  behaviour; nine cover the prototype, injections, solver, clock-coupled
+  VDOP, clean protection and severe-contamination behaviour. The tests
+  also check the original IRLS equation after Newton acceleration.
+ \item Run \texttt{python3 -S -m experiments.topic1\_adaptive\_lqlc}
+  to reproduce all six estimators under S0--S3. Retain the full tables,
+  convergence and missing-fit counts, and include every epoch. Runtime is
+  measured separately from numerical reproducibility and includes each
+  estimator's LS/WLS initialization.
+\end{enumerate}
+The first step checks archived outputs without rerunning the solver, so
+together these checks confirm that the stated results reproduce.
+
+Two discrepancies between expectation and result shape the next
+experiments. Robust weighting should leave clean observations essentially
+unchanged, but a small fixed scale treats ordinary noise as contamination:
+\texttt{run28}'s vertical scatter rises from 3.169 to 6.939~m. The
+prototype S0 adaptive result is 2.773~m with 100\% convergence and mean
+VDOP ratio 1.000. The archived fixed-scale and prototype results keep
+separate labels because their implementations and constellation selections
+differ. The second discrepancy is that a bounded score leaves some
+influence with biased ranges. With the nine-satellite Sai Sha geometry
+(four GPS, five Galileo; five unknowns), high-leverage biased observations
+can keep substantial control over the state. S2 yields 9.194/18.616~m
+horizontal/vertical sensitivity RMSE, compared with LS
+20.102/46.905~m, but S3 gives horizontal RMSE of about 17.32~m against
+17.90~m for LS. The geometry guard trades bias suppression against
+information retention and cannot create redundancy. This is why
+independently referenced, richer-geometry urban validation is needed
+before extending the S2 result to other conditions.

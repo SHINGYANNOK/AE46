@@ -1,0 +1,661 @@
+\section{Literature Review}\label{sec:literature}
+
+An urban positioning estimator has to tell an unreliable range from one
+that is noisy but essential to the satellite geometry. The project turns on
+this point: reducing the influence of large residuals can improve
+horizontal positioning while weakening the information that separates
+receiver height from clock bias. This review covers measurement physics,
+conventional weighting, fault exclusion, robust losses and adaptive error
+models, then narrows to the problem of selecting an LQLC scale without
+ground truth while controlling vertical geometry. Foundational texts supply
+the observation model, and recent urban GNSS studies show which assumptions
+hold up in practice. The literature search was updated on 18 December 2026
+using publisher records, proceedings and institutional repositories.
+Published versions are cited where verified, and two directly relevant 2026
+manuscripts are marked as preprints where their additional details are
+discussed.
+
+\subsection{Urban GNSS Single-Point Positioning and Non-Gaussian Pseudorange Errors}
+\label{sec:lit-urban}
+
+Single-point positioning (SPP) estimates receiver coordinates and clock
+biases from code pseudoranges without a local reference station. Its
+attraction is broad availability with modest hardware and computational
+requirements. Its limitation is that a code measurement contains more than
+geometric distance. Following the standard range model
+\citep{misra2011gps,kaplan2017understanding}, an observation from satellite
+$i$ in constellation $k(i)$ can be written as
+\begin{equation}
+ P_i=\norm{\vect{p}_i-\vect{x}}+b_{k(i)}-c\,\delta t_i
+       +S_i+T_i+I_i+d_i^{\mathrm{NLOS}}+m_i+\epsilon_i .
+ \label{eq:lit-pseudorange}
+\end{equation}
+Here $\vect{p}_i$ and $\vect{x}$ are satellite and receiver positions;
+$b_{k(i)}$ is a receiver clock term expressed in metres, including the
+relevant inter-system offset; $\delta t_i$ is satellite clock error; and
+$S_i$, $T_i$ and $I_i$ represent Earth-rotation, tropospheric and ionospheric
+range terms. The remaining terms describe excess NLOS path length,
+code-tracking multipath error and receiver noise, respectively. These
+components need not be statistically independent. After deterministic
+corrections, $e_i=P_i-\widehat P_i(\vect{\theta})$ is a positioning
+residual, which only indirectly reflects the true measurement error.
+
+Multipath and non-line-of-sight (NLOS) reception are different phenomena.
+With a direct signal present, delayed replicas distort the
+correlation peak and can produce positive or negative code-tracking error.
+With the direct path blocked, a reflected or diffracted path generally
+travels farther than the direct geometric distance, introducing a positive
+excess delay. Receiver tracking behaviour and residual modelling errors
+blur this idealized picture, but the statistical consequence holds:
+urban error populations can combine a relatively narrow core with
+large, persistent, positively biased observations. Hsu's analysis of urban
+NLOS reception links delay to satellite elevation and surrounding building
+geometry, and shows that received signal strength alone cannot determine
+the range bias \citep{hsu2018nlos}. A strong reflected signal can
+still be a poor range measurement.
+
+A heavier-tailed distribution approximates this contamination usefully,
+but a symmetric one does not represent the physical positive bias.
+The asymmetry of raw range errors also changes in post-fit residuals,
+since position and clock estimates absorb part of the bias and
+redistribute the remainder among satellites. An apparently centred
+residual histogram therefore says little about whether positioning is
+unbiased. The mismatch between independent, identically distributed errors
+and heterogeneous GNSS observations limits robust SPP whatever kernel is
+chosen \citep{medina2019robust}.
+
+Urban obstruction also removes information. In a local east--north--up
+frame, the height entry in a range-design row is approximately
+$-\sin E_i$, whereas the relevant clock entry is one. If the usable
+satellites have similar elevations $E_i$, these columns become difficult
+to distinguish. Building blockage can narrow both the elevation and
+azimuth distributions. The resulting vulnerability depends on the actual
+geometry as well as the satellite count: low-elevation observations may be
+noisier yet give useful height--clock separation
+\citep{groves2013principles}. Hong Kong's dense streets make a demanding
+setting for robustness tests. The published Hong
+Kong UrbanNav dataset supplies diverse urban routes, raw GNSS and other
+sensors, together with a reference trajectory for independent evaluation
+\citep{hsu2023urbannav}. With it, an algorithm can be scored on absolute
+error and availability instead of on how tightly its own solutions cluster.
+
+\subsection{Classical Weighted Least Squares and A Priori Stochastic Weighting}
+\label{sec:lit-wls}
+
+Least squares (LS) penalizes every residual quadratically. Weighted least
+squares (WLS) retains that penalty but gives less influence to observations
+with larger predicted uncertainty. Let $\sigma_i>0$ be an a priori standard
+deviation in metres and $r_i=e_i/\sigma_i$ the standardized residual. Then
+\begin{equation}
+ \widehat{\vect{\theta}}_{\mathrm{WLS}}
+ =\argmin_{\vect{\theta}}\frac12\sum_{i=1}^{n}r_i^2,
+ \qquad \mat{W}_0=\diag(\sigma_1^{-2},\ldots,\sigma_n^{-2}).
+ \label{eq:lit-wls}
+\end{equation}
+With independent, zero-mean Gaussian errors and a correct covariance
+model, this is maximum likelihood estimation. For a linear model it is
+also the best linear unbiased estimator under the weaker assumptions of
+zero-mean errors and known covariance. Efficiency under the nominal model
+gives no protection against unmodelled bias \citep{misra2011gps}.
+
+Elevation and carrier-to-noise-density ratio ($C/N_0$) are common predictors
+of nominal code uncertainty. Representative model forms are
+\begin{equation}
+ \sigma_{i,\mathrm{el}}^2=a^2+\frac{b^2}{\sin^2 E_i},
+ \qquad
+ \sigma_{i,\mathrm{cn}}^2=a^2+d^2\,10^{-(C_i-C_{\mathrm{ref}})/10},
+ \label{eq:lit-prior}
+\end{equation}
+where $C_i$ and $C_{\mathrm{ref}}$ are expressed in dB-Hz and the coefficients
+require receiver- and signal-specific calibration. These are illustrative
+forms. Elevation accounts indirectly for longer atmospheric
+paths and typical tracking conditions, while $C/N_0$ reflects received signal
+quality. Constellation or frequency factors can represent additional
+heterogeneity. Groves and Jiang examine $C/N_0$ weighting, height aiding and
+consistency checking together, showing why signal weighting belongs
+alongside independent geometric information
+\citep{groves2013height}.
+
+Neither predictor identifies the instantaneous excess path length of a
+particular reflection, so a static variance model can still give a
+large weight to a biased observation. Raising its variance may reduce its
+effect but leaves its mean bias in place. In a linearized
+model, an unmodelled bias vector $\vect{d}$ propagates as
+\begin{equation}
+ \operatorname{bias}(\widehat{\vect{\theta}})
+ =(\mat{H}\trans\mat{W}_0\mat{H})^{-1}
+   \mat{H}\trans\mat{W}_0\vect{d},
+ \label{eq:lit-bias}
+\end{equation}
+where $\mat{H}$ is the range-design matrix. The inverse geometry matrix can
+amplify even a moderate surviving range bias. Elevation weighting is
+useful, and the practical question is whether its stochastic
+assumptions survive NLOS reception. Garcia Crespillo et al.
+compare robust GNSS estimators under different pseudorange uncertainty
+models and show how much the prior model matters
+\citep{garciacrespillo2020robust}. A robust kernel complements a calibrated
+prior and cannot rescue a poor one.
+
+\subsection{Fault Detection and Exclusion versus Robust M-Estimation}
+\label{sec:lit-robust}
+
+Receiver autonomous integrity monitoring (RAIM) uses redundant observations
+to test consistency. Fault detection and exclusion (FDE) additionally
+identifies and removes suspect measurements. Brown's baseline formulation
+connects several classical RAIM test constructions
+\citep{brown1992baseline}. Hard exclusion is attractive when a fault can be
+reliably isolated, since a discarded measurement leaves no remaining bias.
+Detecting a fault, though, does not mean identifying it. In a snapshot model with $p$ unknowns, $n=p$ provides
+no residual redundancy, $n=p+1$ provides only one residual degree of
+freedom, and exclusion consumes further information. The familiar
+single-constellation requirements of five satellites for detection and six
+for exclusion refer to the usual four-unknown case and suitable geometry;
+additional independent constellation clocks change the count.
+
+Several simultaneous urban biases can mask one another or make good
+observations appear inconsistent. Sequential single-fault exclusion may
+then remove the wrong satellite, while exhaustive multiple-fault testing
+requires many subsets. Knight and Wang's comparison finds no
+universally successful outlier procedure and treats the single-outlier case
+separately from multiple contamination
+\citep{knight2009comparison}. More recent PPP-AR studies motivate robust
+filtering partly by the computational growth of multi-hypothesis FDE
+\citep{belles2025robust,belles2026guide}. Their evidence comes from recursive,
+code-and-carrier positioning with controlled fault injections, so it
+supports the computational case for M-estimation but says little about a
+code-only snapshot estimator.
+
+M-estimation replaces the quadratic penalty by a loss $\varrho$ whose
+slope grows more slowly for large residuals \citep{huber1964robust}. In the
+notation of Section~\ref{sec:lit-wls}, the estimator and its iteratively
+reweighted least-squares (IRLS) update are
+\begin{align}
+ \widehat{\vect{\theta}}&=\argmin_{\vect{\theta}}
+           \sum_{i=1}^{n}\varrho(r_i),
+ &\psi(r)&=\frac{d\varrho(r)}{dr},\qquad
+ w(r)=\frac{\psi(r)}{r}, \label{eq:lit-mobjective}\\
+ W_{ii}^{(j)}&=\sigma_i^{-2}w(r_i^{(j)}),
+ &\bigl(\bigl(\mat{H}^{(j)}\bigr)\trans\mat{W}^{(j)}\mat{H}^{(j)}\bigr)
+ \Delta\vect{\theta}^{(j)}
+ &=\bigl(\mat{H}^{(j)}\bigr)\trans\mat{W}^{(j)}\vect{e}^{(j)}.
+ \label{eq:lit-irls}
+\end{align}
+The state is updated by $\vect{\theta}^{(j+1)}=\vect{\theta}^{(j)}+
+\Delta\vect{\theta}^{(j)}$, and residuals and weights are recomputed.
+At zero, $w$ uses its continuous limit when one exists. The function $\psi$
+is conventionally called an influence or score function in kernel
+comparisons; the full statistical influence function also involves the
+design and the sensitivity of the estimating equations
+\citep{hampel1986robust}. Bounding $\psi$ therefore leaves position error
+unbounded under poor geometry.
+
+The main kernels differ in rejection and in numerical
+behaviour. The $L_1$ loss $\varrho(r)=\abs{r}$ has bounded score
+$\operatorname{sign}(r)$ but is not differentiable at zero, and its formal
+IRLS weight $1/\abs{r}$ needs special handling. Huber's loss keeps a
+quadratic centre and caps its score beyond a threshold, which preserves
+convexity. An extreme residual contributes less but never drops to zero.
+That suits moderate contamination, though persistent one-sided biases still
+exert a net force on the estimate \citep{huber2009robust}.
+
+Cauchy and Tukey's biweight instead have redescending scores: their scores
+tend to zero for sufficiently large residuals, asymptotically for Cauchy
+and at a finite cutoff for Tukey. For threshold $c_0>0$, representative
+weights are
+\begin{equation}
+ w_{\mathrm C}(r)=\frac{1}{1+(r/c_0)^2},\qquad
+ w_{\mathrm T}(r)=
+ \begin{cases}
+  \bigl(1-(r/c_0)^2\bigr)^2,&\abs{r}<c_0,\\
+  0,&\abs{r}\geq c_0.
+ \end{cases}
+ \label{eq:lit-redescending}
+\end{equation}
+These kernels offer stronger suppression of gross residuals, at the cost
+of nonconvex objectives, sensitivity to initialization and possible
+rejection of geometrically necessary observations
+\citep{hampel1986robust,medina2019robust}.
+
+The geodetic equivalent-weight tradition likewise separates retaining,
+attenuating and eliminating an observation. Yang treats dependent
+observations and, separately, robust initialization for datum
+transformation \citep{yang1994dependent,yang1999datum}. A commonly used
+IGG-III form, also summarized in the recent geodetic review by
+\citet{duchnowski2024review}, has $0<k_0<k_1$, $t=\abs{r}$ and weights
+\begin{equation}
+ w_{\mathrm{IGG}}(r)=
+ \begin{cases}
+  1,&t\leq k_0,\\
+  \displaystyle\frac{k_0}{t}
+       \left(\frac{k_1-t}{k_1-k_0}\right)^2,&k_0<t\leq k_1,\\
+  0,&t>k_1.
+ \end{cases}
+ \label{eq:lit-igg}
+\end{equation}
+Its intermediate score decreases towards zero, so it is redescending and
+not globally convex. The two cutoffs need a defensible residual scale, and
+zero weights can recreate the geometry loss of hard exclusion. The
+initialization lesson applies too: residuals computed around a biased
+initial fit may point to the wrong observations.
+
+Dynamic covariance scaling (DCS) originated in robust graph-based mapping
+\citep{agarwal2013dcs}. For a scalar whitened squared residual $q=r^2$, its
+scaling rule can be expressed as
+\begin{equation}
+ \gamma(q)=\min\!\left(1,\frac{2\Phi}{\Phi+q}\right),\qquad
+ W_{ii}^{\mathrm{DCS}}=\sigma_i^{-2}\gamma(q_i)^2,
+ \quad \Phi>0.
+ \label{eq:lit-dcs}
+\end{equation}
+Here $\gamma$ scales a residual and its square scales information; mixing
+up the two conventions gives different estimators. The effective score
+$\gamma(r^2)^2r$ tends to zero in the tails, although the switch in formula
+is not infinitely smooth. DCS avoids the cost of optimizing
+switch variables explicitly, but moves the tuning problem to $\Phi$ and
+remains vulnerable to a poor initial fit. The mapping evidence is useful
+algorithmic precedent for urban SPP.
+
+Robustness and integrity answer different questions. Downweighting
+can reduce error without giving a calibrated probability that the
+remaining position error exceeds a safety limit, and exclusion can
+be conservative enough to reduce availability. A fair comparison therefore
+reports error, convergence and solution availability separately.
+
+\subsection{Logistic Error Models and Log-Quadratic-Log-Cosh Estimation}
+\label{sec:lit-lqlc}
+
+Li et al. derive an urban GNSS estimator from a logistic measurement-error
+model and evaluate it in Hong Kong \citep{li2026logistic}. Their published
+name is \emph{Least Quasi-Log-Cosh} (LQLC); the present project's
+\emph{Log-Quadratic-Log-Cosh} wording denotes the same log-cosh weighting
+rule. Their contribution is a GNSS error-model formulation and evaluation
+built on existing smooth robust losses. For a centred logistic error with scale $s>0$ in metres,
+\begin{equation}
+ f(e\mid s)=\frac{1}{4s}\operatorname{sech}^{2}\!\left(\frac{e}{2s}\right),
+ \qquad
+ -\log f(e\mid s)=\log(4s)+2\log\cosh\!\left(\frac{e}{2s}\right).
+ \label{eq:lit-logistic}
+\end{equation}
+Its standard deviation is $\pi s/\sqrt{3}$, so a logistic scale is not a
+Gaussian standard deviation. Logistic tails decay exponentially, so they are
+heavier than Gaussian tails but lighter than the power-law tails of Cauchy.
+The density is symmetric, which approximates the tail behaviour
+but ignores the sign and persistence of NLOS bias.
+
+To compare kernels at equal small-error curvature, multiply the
+fixed-common-$s$ residual-dependent negative log likelihood by $2s^2$.
+Elementary differentiation gives
+\begin{align}
+ \varrho_{\LQLC}(e;s)&=4s^2\log\cosh\!\left(\frac{e}{2s}\right),
+ &\psi_{\LQLC}(e;s)&=2s\tanh\!\left(\frac{e}{2s}\right),
+ \label{eq:lit-lqlc-score}\\
+ w_{\LQLC}(e;s)&=\frac{\tanh u}{u},\quad u=\frac{e}{2s},
+ &\frac{d\psi_{\LQLC}}{de}&=\operatorname{sech}^{2}u>0.
+ \label{eq:lit-lqlc-weight}
+\end{align}
+The weight is defined as one at $e=0$. The multiplier leaves the position
+minimizer unchanged only when it is common to all observations and held
+fixed during that solve. If $s$ is estimated, the normalization term in
+Equation~\eqref{eq:lit-logistic} must stay. Multiplying each observation's
+likelihood by its own $s_i^2$ changes the relative weighting and so
+changes the estimator.
+
+Huber's corresponding raw-residual functions, with threshold $k>0$ in
+metres, are
+\begin{align}
+ \varrho_{\mathrm H}(e;k)&=
+ \begin{cases}
+  e^2/2,&\abs{e}\leq k,\\
+  k\abs{e}-k^2/2,&\abs{e}>k,
+ \end{cases}
+ &\psi_{\mathrm H}(e;k)&=
+ \begin{cases}
+  e,&\abs{e}\leq k,\\
+  k\operatorname{sign}(e),&\abs{e}>k,
+ \end{cases}
+ \label{eq:lit-huber}\\
+ w_{\mathrm H}(e;k)&=\min(1,k/\abs{e}),
+ &\psi'_{\mathrm H}(e;k)&=
+ \begin{cases}
+  1,&\abs{e}<k,\\
+  0,&\abs{e}>k.
+ \end{cases}
+ \label{eq:lit-huber-derivative}
+\end{align}
+The usual continuous limit defines the weight at zero. Huber's loss is
+$C^1$: its first derivative is continuous, but its second derivative does
+not exist at $e=\pm k$. Log-cosh and its score are $C^\infty$ for fixed
+positive $s$. Both losses are convex in $e$; LQLC is strictly convex at
+every finite residual, although its curvature tends to zero in the tails.
+For a fixed, full-column-rank linear design with positive prior weights,
+the LQLC objective is strictly convex in the state. The nonlinear range
+problem stays non-convex globally, IRLS may still converge slowly, and a
+nearly singular normal matrix remains numerically fragile.
+
+Setting $k=2s$ matches the limiting score magnitude and the curvature at
+zero, though the two functions differ elsewhere. Huber is exactly quadratic inside its
+threshold; LQLC changes continuously, with
+\begin{equation}
+ \varrho_{\LQLC}(e;s)=\frac{e^2}{2}-\frac{e^4}{48s^2}
+       +O(e^6/s^4),\qquad
+ w_{\LQLC}(e;s)\sim\frac{2s}{\abs{e}}\quad(\abs{e}/s\rightarrow\infty).
+ \label{eq:lit-limits}
+\end{equation}
+LQLC therefore has a bounded score but does not redescend: an extreme
+observation keeps a nonzero limiting score. Smoothness helps numerically
+compared with a threshold kink, and it guarantees neither better NLOS
+rejection nor Gaussian efficiency at every tuning value.
+
+The two 2026 manuscripts add further, preliminary evidence. The four-author manuscript by Li, Yan, Song and Hsu pools
+true pseudorange errors by environment to fit logistic scales; its
+controlled mismatch experiment favours avoiding severe scale
+underestimation. The logistic-aided Huber manuscript by Li, Yan and Hsu
+maps logistic score properties to Huber tuning and fits an elevation-binned
+scale model.\footnote{Verified preprints, not additional published journal
+articles: Li, Z., Yan, P., Song, B., and Hsu, L.-T. (2026),
+\emph{Improved GNSS Positioning in Urban Environments Using a Logistic Error
+Model}, arXiv:2603.16420v1, 17 March,
+\url{https://arxiv.org/abs/2603.16420v1}; and Li, Z., Yan, P., and Hsu, L.-T.
+(2026), \emph{Logistic-aided Huber M-estimator for robust GNSS positioning},
+arXiv:2603.19640v2, 11 April,
+\url{https://arxiv.org/abs/2603.19640v2}. The latter record states submission
+to IEEE Transactions on Aerospace and Electronic Systems; a journal
+publication was not verified. The published proceedings source used in the
+bibliography has its own verified author list.}
+Offline error fitting describes an environment's marginal error
+distribution, yet a deployed receiver sees only its current data. Neither
+an elevation lookup table nor a scale-mismatch study includes a
+vertical-geometry constraint.
+
+For fixed residual magnitudes, $s\rightarrow\infty$ makes LQLC approach LS,
+whereas a small $s$ makes most residuals behave as tail observations.
+With a stochastic prior, define a dimensionless multiplier $\tau$ and use
+$s_i=\tau\sigma_i$:
+\begin{equation}
+ W_{ii}(\tau)=\frac{1}{\sigma_i^2}
+       \frac{\tanh\!\left(e_i/(2\tau\sigma_i)\right)}
+            {e_i/(2\tau\sigma_i)}.
+ \label{eq:lit-weighted-lqlc}
+\end{equation}
+This follows by applying a common normalized loss
+$4\tau^2\log\cosh(r_i/(2\tau))$ to standardized residuals.
+A large multiplier preserves near-WLS behaviour on clean data but permits
+larger biased ranges to retain influence. A small multiplier suppresses
+those ranges more strongly but also attenuates legitimate noise. This is
+the open-sky--urban trade-off. Smoothness removes an abrupt threshold, but
+someone still has to choose where attenuation starts. The population scale
+giving the best distribution fit and the tuning scale giving the smallest
+position error can differ.
+
+\subsection{Adaptive Scale Selection and Geometry-Aware Robustness}
+\label{sec:lit-adaptation}
+
+A truth-free selector uses no surveyed position or reference trajectory at
+runtime, though it can still use physical priors and fixed tuning
+constants. Existing approaches already estimate robust parameters without
+access to true measurement errors, so truth-free adaptation alone is not
+new.
+
+\subsubsection{What residual-based adaptation can and cannot identify}
+
+The median absolute deviation (MAD) estimates a central spread while
+resisting isolated extreme samples. For standardized residuals a familiar
+Gaussian-calibrated version is
+\begin{equation}
+ \widehat\sigma_{\mathrm{MAD}}
+ =1.4826\,\operatorname{median}_i
+   \abs{r_i-\operatorname{median}_j r_j}.
+ \label{eq:lit-mad}
+\end{equation}
+The constant targets a Gaussian standard deviation. For centred logistic
+samples, population MAD equals $s\log 3$.
+Robust-statistical theory motivates such scale estimators, but their
+calibration depends on the assumed population
+\citep{hampel1986robust,huber2009robust}. At one GNSS epoch, residuals are
+few, heteroscedastic before standardization, correlated after fitting and
+potentially affected by several biases. A large MAD may turn genuine
+faults into apparent inliers, and a small MAD may treat useful observations
+as faults.
+
+Residual-based maximum likelihood estimation is more explicit about the
+probabilistic model. For independent centred logistic samples with a
+common scale, the joint objective is
+\begin{equation}
+ \mathcal{L}(\vect{\theta},s)
+ =n\log(4s)+2\sum_{i=1}^{n}
+       \log\cosh\!\left(\frac{e_i(\vect{\theta})}{2s}\right).
+ \label{eq:lit-joint-mle}
+\end{equation}
+It differs from minimizing an unnormalized robust cost over $s$.
+A correct normalizer still cannot repair a misspecified model, because
+several persistent biases may be explained as a larger spread or absorbed
+into the state. Estimating a flexible distribution from a few post-fit
+residual degrees of freedom is also statistically weak.
+Agamennoni et al. explicitly develop likelihood-based self-tuning
+M-estimators \citep{agamennoni2015selftuning}; Pfeifer and Protzel adapt
+Gaussian mixture models using expectation--maximization
+\citep{pfeifer2019em}. Mixtures can represent multiple modes and biased
+components more directly than a centred single logistic density, but add
+parameters, initialization choices and a need for enough informative
+samples. Olson and Agarwal's max-mixture formulation provides an efficient
+mapping precedent \citep{olson2013mixtures}; Pfeifer et al. subsequently
+address approximation and numerical difficulties in mixture-based least
+squares \citep{pfeifer2021mixtures}. These alternatives deserve comparison
+even though they are more complex than LQLC.
+
+Barron's general loss separates a residual scale from a continuously
+variable shape, links several familiar kernels and uses a normalized
+probability model for adaptation \citep{barron2019general}. Chebrolu et al.
+extend adaptive kernels to nonlinear least-squares problems using a
+truncated distribution formulation, including strongly rejecting shapes
+\citep{chebrolu2021adaptive}. Their method adapts the shape but still
+needs a scale setting, so some tuning remains. Their registration and
+bundle-adjustment evidence also involves a different pattern of redundancy
+from snapshot GNSS. Automatic kernel selection is therefore well
+established, and how a selected kernel affects the vertical information of
+a particular GNSS geometry is still open.
+
+Leave-one-out (LOO) prediction offers another truth-free criterion: fit
+without observation $i$, predict its range, and aggregate prediction errors
+to compare candidate scales. It avoids evaluating each observation solely
+on the fit it helped determine, but needs viable fits after removal. In
+a linear model with fixed weights, its residual is proportional to
+$e_i/(1-\ell_i)$, where $\ell_i$ is leverage. The denominator makes LOO
+unstable as an observation becomes indispensable. Robust nonlinear
+reweighting needs refitting, so this simple identity is
+no exact shortcut for adaptive LQLC. Cross-validation makes a useful
+baseline, but a jointly biased set of ranges can still predict one another
+consistently.
+
+\subsubsection{Why preserving vertical information is a separate constraint}
+
+The geometry problem can be made explicit without access to truth. At a
+fixed linearization, set $\mat{D}_{\sigma}=\diag(\sigma_i)$ and define the WLS
+projection and leverage by
+\begin{equation}
+ \mat{A}=\mat{D}_{\sigma}^{-1}\mat{H},\qquad
+ \mat{P}=\mat{A}(\mat{A}\trans\mat{A})^{-1}\mat{A}\trans,
+ \qquad \ell_i=P_{ii},\qquad \sum_i\ell_i=p.
+ \label{eq:lit-leverage}
+\end{equation}
+Under the local, correctly specified independent Gaussian model,
+$\operatorname{var}(r_i)=1-\ell_i$ for WLS post-fit residuals, so
+$z_i=e_i/(\sigma_i\sqrt{1-\ell_i})$ accounts for their unequal variance,
+provided $\ell_i<1$. A high-leverage biased range may obtain a small raw
+residual by pulling the fitted state towards itself. Leverage correction
+helps expose this but becomes unstable as $\ell_i$ approaches
+one, and it cannot create missing redundancy. With nine satellites and
+five unknowns, only four residual degrees of freedom remain,
+even though nine ranges look plentiful.
+
+For positive weights and full rank, define
+\begin{equation}
+ \mat{N}(\tau)=\mat{H}\trans\mat{W}(\tau)\mat{H},\qquad
+ \mat{Q}(\tau)=\mat{N}(\tau)^{-1},\qquad
+ D_V(\tau)=\frac{\sqrt{\vect{u}\trans\mat{Q}(\tau)\vect{u}}}
+                 {\sigma_{\mathrm{ref}}}.
+ \label{eq:lit-weighted-dop}
+\end{equation}
+Here $\vect{u}$ selects the up coordinate in an ENU state, including zero
+entries for clock states; $\sigma_{\mathrm{ref}}$ is a fixed reference
+range standard deviation. With equal nominal variances and unit robust
+weights, $D_V$ reduces to conventional VDOP. With unequal weights it is a
+weighted, VDOP-like information measure. A ratio to the WLS value is
+meaningful only if the same normalization, satellite set and state
+parameterization are retained. Multiplying all weights by an arbitrary
+constant changes this measure even when the position solution is unchanged.
+
+There is a direct connection between attenuating one observation and
+losing height information. Let $\vect{h}_i$ be the transpose of design row
+$i$, and reduce its information weight by $\delta w>0$. Applying the
+rank-one inverse identity to the current $\mat{Q}$ gives
+\begin{equation}
+ Q'_{UU}-Q_{UU}
+ =\frac{\delta w\,(\vect{u}\trans\mat{Q}\vect{h}_i)^2}
+        {1-\delta w\,\vect{h}_i\trans\mat{Q}\vect{h}_i},
+ \qquad
+ \delta w\,\vect{h}_i\trans\mat{Q}\vect{h}_i<1.
+ \label{eq:lit-geometry-loss}
+\end{equation}
+This local derivation shows two effects: the numerator measures coupling
+to height, and the denominator approaches zero as the remaining system
+approaches rank loss. Removing a high-leverage observation can be
+expensive, yet leverage alone does not say which coordinate suffers most,
+and a large residual does not reveal the geometric
+cost of attenuating its satellite. Broad nominal elevation weighting and
+aggressive residual weighting can compound this loss. Even strictly
+positive LQLC weights may leave a practically ill-conditioned system, since
+formal rank is a weaker condition than usable vertical precision.
+
+The matrix $\mat{Q}$ is a covariance under the correctly specified linear
+WLS model. With residual-dependent robust weights it becomes a frozen-weight
+information diagnostic and generally differs from the estimator's actual
+covariance. An M-estimator's local asymptotic covariance, for example, has
+a sandwich form $\mat{A}_\psi^{-1}\mat{B}_\psi\mat{A}_\psi^{-1}$, with
+curvature terms involving $\psi'$ and score-variance terms involving
+$\psi^2$ \citep{huber2009robust}. Equation~\eqref{eq:lit-weighted-dop}
+should not be read as a protection level or an NLOS error bound. It
+measures the geometric price of the chosen weights, and bias and
+distributional uncertainty need separate evaluation.
+
+Other approaches supply information beyond current pseudoranges. Shadow
+matching uses three-dimensional building visibility predictions
+\citep{groves2011shadow}. GNSS/INS factor graphs exploit temporal and
+inertial constraints and permit repeated linearization
+\citep{wen2021factor}. Environment-adaptive GNSS/INS work also predicts
+measurement uncertainty using a trained model
+\citep{li2024environment}. These are substantial alternatives when maps,
+extra sensors or training data are available, but introduce assumptions and
+resources beyond lightweight snapshot SPP. A smooth trajectory can also be
+consistently biased, so smoothness alone cannot certify absolute accuracy.
+
+A particularly close precedent is integrity-constrained factor graph
+optimization by Xia et al. \citep{xia2024integrity}. It increases redundancy
+through a graph structure and adjusts measurement weights using switch
+variables subject to a chi-square consistency constraint; it also derives
+a protection level under a single-fault assumption and evaluates Hong Kong
+data. Urban GNSS weighting has therefore been constrained before, and
+combining robustness with integrity is not new. What it does not cover is
+the snapshot LQLC rule considered here: selecting a common standardized
+scale while directly limiting the weighted vertical-information penalty
+relative to WLS.
+
+\subsection{Critical Synthesis and Research Gap}
+\label{sec:lit-gap}
+
+The literature points to three requirements. Physical priors should
+separate predictable measurement noise from excess-path bias. A robust loss
+should limit the damage from contamination that those priors miss. Its
+tuning should also respect the information needed to estimate the state.
+The first two are well developed. The third is often assumed to follow from
+a better residual fit, and nothing in the reviewed work shows that it does.
+Table~\ref{tab:literature} summarizes the mechanisms and conditions for
+each method; the datasets behind them are too different for a numerical
+ranking.
+
+\begin{table}[p]
+ \centering
+ \doublespacing
+ \setlength{\tabcolsep}{3pt}
+ \caption{Critical comparison for code-based positioning. Convexity and
+ smoothness refer to a fixed linearized model and fixed tuning. The final
+ row is the proposed design.}
+ \label{tab:literature}
+ \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{2.65cm}YYYYYY@{}}
+  \toprule
+  Method & Convexity / convergence & Loss smoothness & NLOS suppression
+   & Open-sky efficiency & Truth-free operation & Geometry / VDOP protection \\
+  \midrule
+  LS / WLS & Convex & $C^\infty$ & None / prior only
+   & Nominal optimum & Yes & No guard \\
+  RAIM / FDE & Subset search & Hard decisions & Full if isolated
+   & Loss after exclusion & Yes & Availability checks \\
+  Huber / IGG-III & Convex / nonconvex & $C^1$ / piecewise
+   & Bounded / rejection & Tuning dependent & Yes, given scale & No inherent guard \\
+  Fixed LQLC & Strictly convex & $C^\infty$ & Bounded score
+   & Scale dependent & Fixed scale only & No inherent guard \\
+  Adaptive M-estimators & Model dependent & Kernel dependent & Model dependent
+   & Data dependent & Yes, conditionally & No inherent VDOP cap \\
+  Geometry-guarded adaptive LQLC (proposed) & Convex inner fit; discrete selection
+   & $C^\infty$ inner loss & Guard-limited & WLS regime sought
+   & Runtime truth-free & Explicit relative cap \\
+  \bottomrule
+ \end{tabularx}
+\end{table}
+
+A few qualifications apply to the table. WLS is nominally efficient only
+under its stated noise model. FDE suppresses a fault completely only when
+identification succeeds and enough information remains, and availability
+checks need not act as an explicit vertical-precision cap. Huber and
+IGG-III share a row as common benchmarks despite their different
+convexity and rejection properties. A fixed LQLC position solve runs
+without truth once a scale is supplied, although choosing that
+scale offline may use reference errors. Existing adaptive methods can
+operate without runtime truth but still need identifiable error models
+and tuning choices. The proposed selector makes discrete decisions, so a
+smooth inner loss gives a mapping from inputs to outputs that is not
+entirely smooth. A relative cap or WLS fallback cannot restore good
+geometry when the original WLS geometry is already poor.
+
+The research gap is this: \emph{the reviewed
+work contains no validated, short-latency, runtime truth-free
+scale-selection rule for prior-weighted LQLC snapshot SPP that explicitly
+limits the loss of vertical information relative to the same epoch's WLS
+geometry across clean and contaminated Hong Kong conditions.} The claim is
+narrower than a first adaptive robust GNSS estimator, a first
+constrained reweighting method, or a new integrity guarantee. What this
+project investigates is the selection rule and its diagnosed failure
+envelope, with the LQLC loss left as published.
+
+A calibrated elevation/constellation
+prior, a residual-consistency signal and a check on the geometry induced
+by each candidate scale together address the gap. The proposed guard takes the form
+\begin{equation}
+ \frac{D_V(\tau)}{D_{V,\mathrm{WLS}}}\leq\Gamma,
+ \qquad \Gamma\geq1,
+ \label{eq:lit-guard}
+\end{equation}
+subject to convergence and full rank, with a defined fallback when no
+candidate is acceptable. The constraint makes the trade-off explicit:
+stronger bias suppression is accepted only while its vertical-information
+cost stays tolerable. Keeping an observation to protect geometry can also
+keep its NLOS bias, so the cap is a bias--precision compromise that has to
+be tested. Coherent biases absorbed into clock
+or position states may pass a residual gate, and multiple contaminated,
+high-leverage observations can defeat any such snapshot rule. No
+universal failure fraction follows from kernel choice alone.
+
+Evaluation should answer three questions: does adaptation preserve
+near-WLS performance and convergence on clean data; does it improve
+horizontal and vertical errors under contamination at comparable solution
+availability; and where do low redundancy or correlated NLOS make the guard
+ineffective. Comparisons should include LS/WLS, properly calibrated
+Huber, Cauchy, IGG-III and fixed-scale LQLC, together with residual-based
+adaptive baselines. Removing the residual gate or the geometry guard in
+separate comparisons shows which component produces any benefit.
+Tuning is fixed before testing on held-out environments, and reference
+positions score results without entering runtime selection. Surveyed
+or independently referenced errors stay separate from scatter
+about an estimated mean, and controlled bias injections stay separate from
+genuine urban propagation. These conditions turn the literature gap into a
+falsifiable FYP contribution.

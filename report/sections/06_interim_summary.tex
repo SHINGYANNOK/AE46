@@ -1,0 +1,31 @@
+\section{Interim Summary}\label{sec:conclusion}
+
+Semester~1 has produced a reproducible observation-model baseline and
+preliminary evidence for geometry-guarded adaptive LQLC single-point
+positioning, covering Objectives 1.2.1--1.2.3 in
+Section~\ref{sec:objectives}. The literature synthesis identifies the joint
+scale-and-geometry problem. Independent recomputation reproduces 486
+archived metrics across 39 configurations, and the surveyed To Kwa Wan
+improvements of 27.0\% horizontal and 28.2\% vertical sit alongside the
+separate TST scatter reductions and Sai Sha's $2.19\times$ open-sky
+vertical degradation.
+
+The implemented truth-free selector combines an elevation prior, a WLS
+residual gate, a discrete scale search, a weighted VDOP cap and a WLS
+fallback. On S0 it preserves WLS with 100\% convergence, 2.773~m vertical
+scatter and a VDOP ratio of 1.000, and the combined archive/prototype suite
+passes all 22 tests. Across the 598 epochs of each S0--S3 scenario, the
+adaptive estimator in S2 reaches H/V RMSE of 9.194/18.616~m relative to
+clean WLS, reductions of 54.3\%/60.3\% against LS with 100\% convergence.
+S3 shows weak horizontal improvement, worse vertical RMSE than LS and
+substantial position jumps. Leverage, residual masking and bounded-score
+pull are the open questions for the failure-envelope study, and development
+of the final estimator continues.
+
+The plan in Section~\ref{sec:management-further-work} puts referenced data
+first, followed by a leverage-aware continuous estimator, fixed-tuning
+comparisons and full ablations, and then an evidence-supported conference
+manuscript. Independent urban validation is the main outstanding piece, and
+final urban accuracy and NLOS rejection performance will be decided there.
+The Final Report is due 16 April 2027 and the Oral Presentation is on
+19--21 April 2027.

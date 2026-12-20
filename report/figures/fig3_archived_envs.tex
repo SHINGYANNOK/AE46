@@ -1,0 +1,49 @@
+% Data: STATUS.md section 3. run14 is PAIRWISE COMMON-CONVERGED;
+% run12 and run20 use their all-output archive selections. Do not pool them.
+\begin{figure}[p]
+  \centering
+  \begin{tikzpicture}
+    \begin{axis}[
+      report axis,width=0.85\textwidth,height=5.5cm,
+      title={(a) run12 To Kwa Wan: surveyed accuracy},
+      ybar,/pgf/bar width=20pt,ymin=0,ymax=20,
+      ylabel={RMSE (m)},symbolic x coords={Horizontal,Vertical},
+      xtick=data,enlarge x limits=0.5,nodes near coords,
+      legend style={at={(0.5,-0.20)},anchor=north,legend columns=2},
+    ]
+      \addplot[fill=reportgrey,draw=reportgrey] coordinates {(Horizontal,5.878) (Vertical,15.330)};
+      \addplot[fill=reportteal,draw=reportteal] coordinates {(Horizontal,4.289) (Vertical,11.003)};
+      \legend{LS,LQLC}
+    \end{axis}
+  \end{tikzpicture}
+
+  \vspace{0.3cm}
+  \begin{tikzpicture}
+    \begin{groupplot}[
+      group style={group size=2 by 1,horizontal sep=1.8cm},
+      report axis,width=0.40\textwidth,height=5.5cm,
+      ybar,/pgf/bar width=20pt,ymin=0,nodes near coords,
+      xtick=data,enlarge x limits=0.6,
+    ]
+      \nextgroupplot[title={(b) run14 TST: scatter},
+        ylabel={Horizontal scatter (m)},ymax=33,
+        symbolic x coords={LS,LQLC}]
+      \addplot[fill=reportblue,draw=reportblue] coordinates {(LS,26.953) (LQLC,2.363)};
+      \nextgroupplot[title={(c) run20 TST: scatter},
+        ylabel={Scatter (m)},ymax=5,
+        symbolic x coords={Horizontal,Vertical}]
+      \addplot[fill=reportteal,draw=reportteal] coordinates {(Horizontal,1.571) (Vertical,3.547)};
+    \end{groupplot}
+  \end{tikzpicture}
+  \caption[Archived surveyed accuracy and TST scatter, shown separately.]{%
+    Archived results with distinct evaluation protocols. (a) run12:
+    6,693 epochs, 100\% convergence, identical Sagnac, tropospheric,
+    and ionospheric corrections; surveyed reference
+    $(22.313095^{\circ},114.19142326^{\circ},3.0\,\mathrm{m})$.
+    (b) run14: $10^{\circ}$ mask, $s=1$~m LQLC;
+    3,846 of 3,861 pairwise common-converged epochs.
+    (c) run20: elevation/constellation-prior LQLC, all 3,861 outputs,
+    97.31\% convergence. TST scatter is centred on each selection's
+    own mean and does not measure position bias.}
+  \label{fig:archives}
+\end{figure}
